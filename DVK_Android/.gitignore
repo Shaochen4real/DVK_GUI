@@ -1,0 +1,17 @@
+.build/
+*.p12
+*.jks
+*.idsig
+*.password
+__pycache__/
+
+/preview/
+/release/*
+!/release/INSTALL.txt
+!/release/examples/
+/release/examples/*
+!/release/examples/*.csv
+*.dpapi
+*.keystore
+*.apk
+*.zip

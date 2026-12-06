@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; img-src 'self' file: data:; base-uri 'none'; form-action 'none'">
+<title>DVK</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="input.js"></script>
+<script defer src="engine.js"></script>
+<script defer src="project.js"></script>
+<script defer src="mainplots.js"></script>
+<script defer src="zij.js"></script>
+<script defer src="polar.js"></script>
+<script defer src="heatmap.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="bar"><img src="logo.png" alt="" width="38" height="38"><strong>DVK</strong><button id="open" aria-controls="import" aria-expanded="false">Import data</button></div></header>
+<main>
+<p id="startup">Opening DVK… If this message stays on screen, update Android System WebView or Chrome and reopen DVK.</p>
+<nav class="projects" aria-label="Portable DVK project">
+<label class="picker">Open project<input type="file" id="openProject" aria-label="Open DVK project"></label>
+<button id="saveProject" disabled>Save project</button>
+<span id="projectStatus" role="status"></span>
+</nav>
+<section id="import" hidden>
+<h2>Import both measurement rounds</h2>
+<p>Choose CSV, tab-delimited text or XLSX files. Skip the lab field file if both rounds include the field.</p>
+<form id="files" novalidate>
+<div class="files">
+<label>Round 1 (R1)<span class="picker"><span>Choose file</span><input required type="file" id="r1"></span></label>
+<label>Round 2 (R2)<span class="picker"><span>Choose file</span><input required type="file" id="r2"></span></label>
+<label>Lab field (optional)<span class="picker"><span>Choose file</span><input type="file" id="lab"></span></label>
+</div>
+<p>Importing replaces the measurements and temperature ranges on this device. Export any results you want to keep first.</p>
+<div class="row"><button class="primary" id="load">Analyze</button><button type="button" id="demo">Clear local data and restore example</button></div>
+</form>
+</section>
+<p role="alert" id="notice" hidden></p>
+<div id="workspace" hidden>
+<aside>
+<section>
+<div class="row spread"><h2>Specimen</h2><span class="tag" id="source"></span></div>
+<label class="quiet" for="sample" id="count"></label>
+<div class="specimen-nav"><button id="prev" aria-label="Previous specimen" disabled>&#8592;</button><select id="sample"></select><button id="next" aria-label="Next specimen" disabled>&#8594;</button></div>
+</section>
+<section>
+<h2>Temperature range</h2>
+<form id="range"><div class="pair"><label>Lower (°C)<select id="low"></select></label><label>Upper (°C)<select id="high"></select></label></div>
+<button class="primary wide">Apply range</button></form>
+<button class="wide" id="search">Search all ranges</button>
+</section>
+<button class="wide" id="jumpBatch">Filter and export specimens</button>
+</aside>
+<article>
+<div id="overview">
+<div class="heading"><div><small id="site"></small><h1 id="name"></h1></div><span id="interval"></span></div>
+<section id="summary" aria-live="polite"></section>
+</div>
+<section id="windows" hidden tabindex="-1">
+<div class="row spread"><h2>Candidate ranges</h2><button id="closeSearch">Hide</button></div>
+<p>Ranges are ranked by the largest absolute change in field (max ΔB) when either endpoint moves one step. Check the neighbor count and fit quality before choosing a range. Tap a range to apply it.</p>
+<div id="heatmap"></div>
+<div class="row spread"><span id="found"></span><button id="saveWindows">Export ranges as CSV</button></div>
+<div class="scroll" id="candidates"></div>
+</section>
+<div id="chartPanel" role="region" aria-label="Specimen plots"></div>
+<section id="batch" tabindex="-1">
+<h2>Filter and export specimens</h2>
+<p>Filters use each specimen’s current fit. Leave a filter blank to skip it. Missing values fail an active filter.</p>
+<div class="filters"><label>Specimen name<input id="query" type="search"></label><label>n ≥<input id="minN" type="number" min="0" step="1" inputmode="numeric"></label><label>β ≤<input id="maxBeta" type="number" min="0" step="any" inputmode="decimal"></label><label>FRAC ≥<input id="minFrac" type="number" step="any" inputmode="decimal"></label></div>
+<div class="row spread"><span id="matched"></span><button id="export" class="primary">Export visible rows as CSV</button></div>
+<div class="scroll" id="results"></div>
+<button class="wide" id="jumpTop">Back to specimen</button>
+</section>
+</article>
+</div>
+<footer id="storage"></footer>
+</main>
+</body>
+</html>
+

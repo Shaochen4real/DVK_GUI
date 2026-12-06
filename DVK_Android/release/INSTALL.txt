@@ -1,0 +1,16 @@
+DVK GUI for Android  •  1.1.1
+
+Installation
+Open the APK on an Android 8.0 or newer phone or tablet with an up-to-date Android System WebView or Chrome. Install over the previous signed DVK release to keep app data. If prompted, allow installation from your trusted file manager for this installation. SHA256SUMS.txt contains the APK checksum. Analysis works offline. Android controls the language of its system file picker.
+
+Projects
+Use Open project to load a portable .dvk file. Save project writes a copy using the system document picker. Keep the .dvk extension. The archive includes both measurement rounds, the optional lab field file, specimen selection, temperature ranges and filters. Share it only with people allowed to access the measurements. The app also attempts to retain the latest session locally. Save a project before clearing data or uninstalling.
+If you upgraded from an older mobile session without source files, record your ranges and reimport the original measurements before saving a project. The program cannot reconstruct the original files from fitted points.
+
+Plots and temperature search
+All six desktop panels appear in order, with individual SVG export and data tables. The layout adapts to the available width. Use Search all ranges to display the stability heatmap and ranked table. Choose a metric, tap a valid cell or row to apply the range and update the plots, or export the heatmap as SVG. Gray indicates a missing value or unavailable range. Small changes alone do not guarantee a reliable estimate. Check neighbors and fit quality.
+The example S01 should give 42.408 ± 1.237 µT (2σ) over 0–580 °C and 15 candidate ranges. Search results report 1σ.
+
+Input and compatibility
+Import data accepts matching specimen names in two rounds, at least three common temperatures and one lab field in µT per specimen. Follow examples/R1.csv and R2.csv. The separate field file is optional when measurements include lab_f. Use UTF-8 CSV, tab-delimited text or the first worksheet of XLSX. Convert legacy XLS first. Each input is limited to 24 MiB, projects to 76 MiB. Compressed archives require a recent WebView.
+The app reads compatible version 1 DVK and ipRESET projects and saves DVK version 1. Mobile uses shared temperature steps, default plot styles, and a subset of desktop screening rules. Extra desktop rules, styles and zoom are retained on resave. Check steps are excluded. Curvature and full desktop statistics are unavailable. Verify research results against the desktop application. Android hardware testing is pending.

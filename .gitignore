@@ -57,3 +57,5 @@
 __pycache__/
 *.py[cod]
 .env
+
+!/DVK_Android/

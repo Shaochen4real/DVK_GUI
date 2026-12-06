@@ -1,0 +1,4 @@
+<resources>
+    <color name="launcher_navy">#10233A</color>
+    <item type="mipmap" name="launcher">@drawable/dvk</item>
+</resources>

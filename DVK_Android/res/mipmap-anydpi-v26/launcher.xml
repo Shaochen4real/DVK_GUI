@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The opaque layer extends beyond every launcher mask, including the bottom edge. -->
+    <background android:drawable="@color/launcher_navy"/>
+    <foreground>
+        <inset android:drawable="@drawable/dvk" android:inset="15%"/>
+    </foreground>
+</adaptive-icon>
