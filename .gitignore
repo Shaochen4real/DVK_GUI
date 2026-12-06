@@ -10,6 +10,13 @@
 !/requirements-test.txt
 !/requirements-windows-build.txt
 
+# Screenshots and lab artwork used in the README
+!/docs/
+/docs/*
+!/docs/images/
+/docs/images/*
+!/docs/images/*.png
+
 # Application and tests
 !/src/
 /src/*
