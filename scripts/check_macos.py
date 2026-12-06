@@ -1,0 +1,36 @@
+"""Exercise the packaged modules with the bundled interpreter on a Mac."""
+from pathlib import Path
+import os
+import sys
+
+resources = Path(sys.argv[1]).resolve() / "Contents" / "Resources"
+if not Path(sys.executable).resolve().is_relative_to(resources):
+    raise RuntimeError("Run this check with the Python executable inside DVK GUI.app.")
+sys.path.insert(0, str(resources / "src"))
+os.environ["QT_QPA_PLATFORM"] = "offscreen"
+os.environ["QT_API"] = "pyside6"
+os.environ["MPLBACKEND"] = "QtAgg"
+
+from PySide6.QtWidgets import QApplication
+from main_window import MainWindow
+from mqPintGUI import load_reset
+from temperature_search import search_windows
+
+examples = Path(__file__).resolve().parents[1] / "examples"
+paths = [str(examples / f) for f in ("R1.csv", "R2.csv", "lab_field.csv")]
+app = QApplication([])
+window = MainWindow()
+window.show()
+app.processEvents()
+tab = window.data_tab
+assert tab._empty_plots.isVisible() and not window.windowIcon().isNull()
+window.menu_manager._on_data_processed(load_reset(*paths), *paths)
+tab.specimen_combo.setCurrentText("S01")
+tab.range_down_combo.setCurrentText("100°C")
+tab.range_up_combo.setCurrentText("400°C")
+tab.flush_pending_range()
+app.processEvents()
+assert abs(tab.current_specimen.B_reset - 44.84326628) < 1e-6
+assert len(search_windows(tab.current_specimen)) == 15
+assert len(tab.canvases) == 6 and all(hasattr(c.fig, "auto_layout") for c in tab.canvases)
+print("Bundled Qt, six plots, example fit and temperature search passed.")

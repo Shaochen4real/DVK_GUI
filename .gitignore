@@ -1,0 +1,52 @@
+# Keep local environments, builds, measurements and backups outside Git.
+/*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/LICENSE
+!/installer.iss
+!/requirements.txt
+!/requirements-build.txt
+!/requirements-test.txt
+!/requirements-windows-build.txt
+
+# Application and tests
+!/src/
+/src/*
+!/src/*.py
+!/src/tests/
+/src/tests/*
+!/src/tests/*.py
+
+# Build scripts and CI
+!/scripts/
+/scripts/*
+!/scripts/*.py
+!/scripts/*.ps1
+!/scripts/*.sh
+!/scripts/*.spec
+!/scripts/requirements-*.txt
+/scripts/*lassen*.py
+!/.github/
+/.github/*
+!/.github/workflows/
+/.github/workflows/*
+!/.github/workflows/*.yml
+!/.github/workflows/*.yaml
+
+# Application artwork and synthetic example inputs
+!/icon/
+/icon/*
+!/icon/DVKlogo.*
+!/icon/PPMLlogo.*
+!/examples/
+/examples/*
+!/examples/R1.csv
+!/examples/R2.csv
+!/examples/lab_field.csv
+!/examples/temperatures.csv
+
+*.sync-conflict-*
+__pycache__/
+*.py[cod]
+.env

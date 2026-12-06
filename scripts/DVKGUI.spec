@@ -1,0 +1,51 @@
+# PyInstaller one-folder Windows build. Resolve all inputs relative to this spec.
+from pathlib import Path
+import re
+
+from PyInstaller.utils.hooks import collect_all, copy_metadata
+from PyInstaller.utils.win32 import versioninfo as vi
+
+root = Path(SPECPATH).parent
+config = (root / "installer.iss").read_text(encoding="utf-8-sig")
+defines = dict(re.findall(r'^#define (MyApp\w+) "([^"]*)"', config, re.M))
+version = defines["MyAppVersion"]
+numbers = [int(n) for n in re.findall(r"\d+", version)]
+numeric = tuple((numbers + [0] * 4)[:4])
+fields = {
+    "CompanyName": defines["MyAppPublisher"],
+    "FileDescription": defines["MyAppName"],
+    "ProductName": defines["MyAppName"],
+    "OriginalFilename": defines["MyAppExeName"],
+    "FileVersion": version,
+    "ProductVersion": version,
+}
+metadata = vi.VSVersionInfo(
+    ffi=vi.FixedFileInfo(filevers=numeric, prodvers=numeric),
+    kids=[
+        vi.StringFileInfo([vi.StringTable("040904B0", [
+            vi.StringStruct(key, value) for key, value in fields.items()
+        ])]),
+        vi.VarFileInfo([vi.VarStruct("Translation", [1033, 1200])]),
+    ],
+)
+
+datas, binaries, hidden = collect_all("ultraplot")
+datas += copy_metadata("ultraplot")
+datas += [(str(root / "icon" / f), "icon") for f in (
+    "DVKlogo.png", "DVKlogo.ico", "PPMLlogo.png",
+)]
+hidden += [
+    "openpyxl", "xlrd", "matplotlib.backends.backend_qtagg",
+    "matplotlib.backends.backend_svg", "matplotlib.backends.backend_pdf",
+]
+a = Analysis(
+    [str(root / "src" / "app.py")],
+    pathex=[str(root / "src")],
+    binaries=binaries, datas=datas, hiddenimports=hidden,
+    excludes=["tkinter", "sklearn", "pytest", "hypothesis", "ultraplot.tests", "ultraplot.mcp"],
+)
+exe = EXE(
+    PYZ(a.pure), a.scripts, [], exclude_binaries=True, name="DVKGUI",
+    console=False, upx=False, version=metadata, icon=str(root / "icon" / "DVKlogo.ico"),
+)
+COLLECT(exe, a.binaries, a.datas, upx=False, name="DVKGUI")
