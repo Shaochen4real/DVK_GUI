@@ -2,8 +2,8 @@
 ; This script creates a Windows installer for the application
 
 #define MyAppName "DVK GUI"
-#define MyAppVersion "1.1.0-test.5"
-#define MyAppPublisher "Mengqing Wang"
+#define MyAppVersion "1.1.0"
+#define MyAppPublisher "Mengqing Wang and Shaochen Hu"
 #define MyAppExeName "DVKGUI.exe"
 #define MyAppURL ""
 #define TaskbarID "PPML.DVK.GUI"
