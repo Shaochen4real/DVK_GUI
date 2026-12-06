@@ -2,7 +2,7 @@
 ; This script creates a Windows installer for the application
 
 #define MyAppName "DVK GUI"
-#define MyAppVersion "1.1.0"
+#define MyAppVersion "1.1.1"
 #define MyAppPublisher "Mengqing Wang and Shaochen Hu"
 #define MyAppExeName "DVKGUI.exe"
 #define MyAppURL ""
