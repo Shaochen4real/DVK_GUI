@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.1.1/DVK_GUI_Setup_1.1.1_x64.exe"><strong>Download for Windows x64</strong></a>
-  · <a href="https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.1.1/DVK_GUI_Android_1.1.1.apk"><strong>Download for Android</strong></a>
+  · <a href="https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.1.1/DVK_GUI_1.1.1_Android.apk"><strong>Download for Android</strong></a>
   · <a href="https://github.com/Shaochen4real/DVK_GUI/releases/tag/v1.1.1">All v1.1.1 downloads</a>
   · <a href="examples/">Example data</a>
 </p>
