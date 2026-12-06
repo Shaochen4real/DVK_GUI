@@ -5,7 +5,6 @@ from PySide6.QtWidgets import (
     QMenuBar,QFileDialog,QMessageBox,QMenu
 )
 from PySide6.QtGui import QAction
-from PySide6.QtCore import Qt
 from color_picker import PlotObjectListDialog,PlotObjectStyleDialog
 import pandas as pd
 from reset_metrics import is_finite_real, slope_ratio, twice_sigma
@@ -259,7 +258,16 @@ class MenuManager:
         analysis.addAction("Batch Filter...", self.open_batch_filter)
         self.create_style_menu(menubar)
         self.create_export_menu(menubar) 
-        self.create_about_menu(menubar)
+        help_menu = menubar.addMenu("Help")
+        guide = help_menu.addAction("Help")
+        guide.setMenuRole(QAction.MenuRole.NoRole)
+        guide.setStatusTip("Open the DVK GUI user guide on GitHub")
+        guide.triggered.connect(self.open_user_guide)
+        about = QAction("About This App", help_menu)
+        # Keep this action in Help on macOS as well.
+        about.setMenuRole(QAction.MenuRole.NoRole)
+        about.triggered.connect(self.show_about_dialog)
+        help_menu.addAction(about)
     
     def open_temperature_search(self):
         from temperature_dialog import show_temperature_search
@@ -641,61 +649,15 @@ class MenuManager:
                 f"Could not open plot objects. Error: {str(e)}"
             )
 
-    def create_about_menu(self,menubar):
-        about_menu=menubar.addMenu("About This App")
-        
-        # About This App action
-        about_app_action=QAction("About This App",self.main_window)
-        about_app_action.triggered.connect(self.show_about_dialog)
-        about_menu.addAction(about_app_action)
+    def open_user_guide(self):
+        from about_dialog import open_link, GUIDE_URL
+
+        open_link(self.main_window, GUIDE_URL)
 
     def show_about_dialog(self):
-        from PySide6.QtWidgets import QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QVBoxLayout
-        from branding import logo_pixmap
+        from about_dialog import AboutDialog
 
-        dialog = QDialog(self.main_window)
-        dialog.setWindowTitle("About DVK GUI")
-        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-        layout = QVBoxLayout(dialog)
-        layout.setContentsMargins(22, 18, 22, 16)
-        layout.setSpacing(16)
-        header = QHBoxLayout()
-        header.setSpacing(14)
-
-        def emblem(name, size):
-            label = QLabel()
-            label.setAccessibleName(name + " logo")
-            scale = dialog.devicePixelRatioF()
-            pixmap = logo_pixmap(name).scaledToWidth(
-                round(size * scale), Qt.TransformationMode.SmoothTransformation)
-            pixmap.setDevicePixelRatio(scale)
-            label.setPixmap(pixmap)
-            return label
-
-        header.addWidget(emblem("DVK", 68))
-        header.addWidget(QLabel("<h2>DVK GUI</h2>App author · Mengqing Wang, Shaochen Hu"), 1)
-        ppml = emblem("PPML", 64)
-        ppml.setStyleSheet("background: transparent;")
-        header.addWidget(ppml, 0, Qt.AlignmentFlag.AlignTop)
-        layout.addLayout(header)
-        guide = QLabel(
-            "<h3>Quick Start Guide</h3>"
-            "<p><b>Load data</b> · Choose File → Read Data for both demagnetization rounds "
-            "and the optional lab field file, or open a saved project with Ctrl+O.</p>"
-            "<p><b>Inspect a specimen</b> · Select a specimen and adjust the temperature range. "
-            "Use the Style menu to customize the plots.</p>"
-            "<p><b>Save a project</b> · Press Ctrl+S to save your inputs and settings in a .dvk file.</p>"
-            "<p><b>Export results</b> · Use Export Data for results or temperature ranges. "
-            "Reload ranges with File → Load Temperature. To save a plot, click its Export button.</p>"
-        )
-        guide.setWordWrap(True)
-        guide.setMinimumWidth(360)
-        layout.addWidget(guide)
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok)
-        buttons.accepted.connect(dialog.accept)
-        layout.addWidget(buttons)
-        dialog.resize(540, dialog.sizeHint().height())
-        dialog.exec()
+        AboutDialog(self.main_window).open()
 
     def load_temperature_file(self):
         """Load temperature file and apply to specimens

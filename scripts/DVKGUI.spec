@@ -30,6 +30,9 @@ metadata = vi.VSVersionInfo(
 )
 
 datas, binaries, hidden = collect_all("ultraplot")
+version_file = Path(workpath) / "DVK_VERSION"
+version_file.write_text(version, encoding="ascii")
+datas.append((str(version_file), "."))
 datas += copy_metadata("ultraplot")
 datas += [(str(root / "icon" / f), "icon") for f in (
     "DVKlogo.png", "DVKlogo.ico", "PPMLlogo.png",

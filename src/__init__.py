@@ -1,2 +1,2 @@
 """DVK GUI - RESET paleointensity data analysis application."""
-__version__ = "1.1.0-test.5"
+from .app_version import APP_VERSION as __version__

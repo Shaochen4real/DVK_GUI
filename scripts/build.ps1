@@ -36,7 +36,7 @@ Write-Host "Using icon: $iconFile" -ForegroundColor Cyan
 
 # Qt plugins to remove
 $QT_PLUGINS_TO_REMOVE = @(
-    "sqldrivers", "bearer", "networkinformation", "tls", "qmltooling",
+    "sqldrivers", "bearer", "networkinformation", "qmltooling",
     "designer", "generic", "multimedia", "position", "sensors",
     "texttospeech", "virtualkeyboard", "wayland-decoration-client",
     "wayland-graphics-integration-client", "wayland-shell-integration",
@@ -168,6 +168,8 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Host "Build complete: $OUTPUT_DIR\app.dist\" -ForegroundColor Green
+python -c "from pathlib import Path; from src import __version__; Path(r'$OUTPUT_DIR\app.dist\DVK_VERSION').write_text(__version__, encoding='ascii')"
+if ($LASTEXITCODE -ne 0) { throw "Could not write the application version." }
 
 # Fix matplotlibrc
 Write-Host "Fixing matplotlibrc configuration..." -ForegroundColor Cyan

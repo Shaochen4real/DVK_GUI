@@ -13,7 +13,9 @@ os.environ["QT_QPA_PLATFORM"] = "offscreen"
 os.environ["QT_API"] = "pyside6"
 os.environ["MPLBACKEND"] = "QtAgg"
 
+from PySide6.QtNetwork import QSslSocket
 from PySide6.QtWidgets import QApplication
+from app_version import APP_VERSION
 from main_window import MainWindow
 from mqPintGUI import load_reset
 from temperature_search import search_windows
@@ -21,6 +23,8 @@ from temperature_search import search_windows
 examples = Path(__file__).resolve().parents[1] / "examples"
 paths = [str(examples / f) for f in ("R1.csv", "R2.csv", "lab_field.csv")]
 app = QApplication([])
+assert APP_VERSION != "unknown", "Missing bundled version"
+assert QSslSocket.supportsSsl(), "Missing Qt TLS backend for update checks"
 window = MainWindow()
 window.show()
 app.processEvents()

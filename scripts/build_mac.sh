@@ -111,7 +111,7 @@ clear_macos_metadata "$ICON_FILE"
 
 # Qt plugins to remove
 QT_PLUGINS_TO_REMOVE=(
-    "sqldrivers" "bearer" "networkinformation" "tls" "qmltooling"
+    "sqldrivers" "bearer" "networkinformation" "qmltooling"
     "designer" "generic" "multimedia" "position" "sensors"
     "texttospeech" "virtualkeyboard" "wayland-decoration-client"
     "wayland-graphics-integration-client" "wayland-shell-integration"
@@ -357,6 +357,7 @@ fi
 
 # The actual binary content is inside the .app/Contents/MacOS/ directory
 APP_DIST="$APP_BUNDLE/Contents/MacOS"
+python3 -c 'from src import __version__; print(__version__)' > "$APP_DIST/DVK_VERSION"
 log_success "Build complete: $APP_BUNDLE"
 
 # Fix matplotlibrc

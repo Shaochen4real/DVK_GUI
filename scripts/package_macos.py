@@ -100,6 +100,8 @@ def validate(app, arch, target):
     if info.get("LSMinimumSystemVersion") != f"{target}.0":
         raise ValueError("Bundle minimum version differs from the requested target")
     res = contents / "Resources"
+    if (res / "src/DVK_VERSION").read_text(encoding="ascii").strip() != VERSION:
+        raise ValueError("Bundle version differs from installer.iss")
     site = res / "python/lib/python3.12/site-packages"
     for path in (contents / "MacOS/DVKGUI", res / "python/bin/python3.12"):
         if not os.access(path, os.X_OK):
@@ -157,6 +159,7 @@ def assemble(work, arch, minimum):
 
     shutil.copytree(packages, site, symlinks=True, dirs_exist_ok=True, ignore=exclude)
     (res / "src").mkdir()
+    (res / "src/DVK_VERSION").write_text(VERSION, encoding="ascii")
     for source in (ROOT / "src").glob("*.py"):
         shutil.copy2(source, res / "src")
     (res / "icon").mkdir()

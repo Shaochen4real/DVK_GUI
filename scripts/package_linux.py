@@ -70,6 +70,7 @@ def build(work, output, archive):
         write_target = app / source.relative_to(ROOT)
         write_target.parent.mkdir(exist_ok=True)
         shutil.copyfile(source, write_target)
+    write(app / "src/DVK_VERSION", VERSION)
     write(app / "DVKGUI", LAUNCH, 0o755)
     write(app / "README.txt", "Run ./DVKGUI from a graphical Linux session.\n"
           "Required Debian desktop libraries follow.\n" + DEPS + "\n")

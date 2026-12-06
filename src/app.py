@@ -26,6 +26,7 @@ def main():
     from PySide6.QtWidgets import QApplication
     from main_window import MainWindow
     from branding import application_icon
+    from app_version import APP_VERSION
 
     if sys.platform == "win32":
         # Match the Start menu and desktop shortcuts before Qt creates windows.
@@ -39,6 +40,7 @@ def main():
 
     app=QApplication(sys.argv)
     app.setApplicationName("DVK GUI")
+    app.setApplicationVersion(APP_VERSION)
     app.setOrganizationName("DVK")
 
     app.setWindowIcon(application_icon())
