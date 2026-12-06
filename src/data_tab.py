@@ -1,6 +1,6 @@
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QGroupBox,
-    QComboBox, QTextEdit, QSizePolicy, QPushButton, QLineEdit, QScrollArea,
+    QComboBox, QTextEdit, QSizePolicy, QPushButton, QToolButton, QLineEdit, QScrollArea,
     QGridLayout, QFileDialog, QDialog, QMessageBox, QStackedWidget,
     QTableWidget, QTableWidgetItem, QHeaderView, QProgressDialog, QApplication
 )
@@ -955,24 +955,7 @@ class DataTab(QWidget):
             self._empty_plots if resetclass is None else self._loaded_plots
         )
 
-        if self.resetclass is not None:
-            self.populate_specimen_list_from_resetdata()
-
-    def populate_specimen_list_from_resetdata(self):
-        """Populate the specimen selector from the site keys used by the RESET model."""
-        if self.resetclass is None:
-            return
-
-        self.specimen_combo.clear()
-
-        sites = self.resetclass.siteslist()
-
-        self.specimen_combo.addItem("Select a specimen...")
-
-        for site in sites:
-            self.specimen_combo.addItem(site)
-
-        self.specimen_combo.setEnabled(True)
+        self.populate_site_list()
 
     def create_ui(self):
         """Create user interface"""
@@ -1091,22 +1074,50 @@ class DataTab(QWidget):
         status_layout.setContentsMargins(*config['margins'])
         status_layout.setSpacing(config['spacing'])
 
-        specimen_layout = QVBoxLayout() # QHBoxLayout()
         specimen_label = self._create_adaptive_label(config['label_text'], config['label_width'])
-        #specimen_label.setMaximumWidth(config['label_width'])
         specimen_label.setAlignment(Qt.AlignmentFlag.AlignLeft)
+        status_layout.addWidget(specimen_label)
+
         self.specimen_combo = QComboBox()
         self.specimen_combo.setMinimumWidth(config['combo_min_width'])
         self.specimen_combo.setMaximumHeight(config['combo_max_height'])
         self.specimen_combo.setStyleSheet(self._get_combobox_style())
+        specimen_label.setBuddy(self.specimen_combo)
 
-        specimen_layout.addWidget(specimen_label)
-        specimen_layout.addWidget(self.specimen_combo)
+        def arrow(direction, description, callback):
+            button = QToolButton()
+            button.setArrowType(direction)
+            button.setToolTip(description)
+            button.setAccessibleName(description)
+            height = min(self.specimen_combo.sizeHint().height(), self.specimen_combo.maximumHeight())
+            button.setFixedSize(30, height)
+            button.clicked.connect(callback)
+            return button
+
+        self.previous_specimen_button = arrow(
+            Qt.ArrowType.LeftArrow, "Previous specimen", self.navigate_previous
+        )
+        self.next_specimen_button = arrow(
+            Qt.ArrowType.RightArrow, "Next specimen", self.navigate_next
+        )
+        selector = QHBoxLayout()
+        selector.setSpacing(4)
+        selector.addWidget(self.previous_specimen_button)
+        selector.addWidget(self.specimen_combo, 1)
+        selector.addWidget(self.next_specimen_button)
+        status_layout.addLayout(selector)
+
+        # Adding specimens can enable Next without changing the current index.
+        self.specimen_combo.currentIndexChanged.connect(self.update_navigation_buttons)
+        model = self.specimen_combo.model()
+        model.rowsInserted.connect(self.update_navigation_buttons)
+        model.rowsRemoved.connect(self.update_navigation_buttons)
+        model.modelReset.connect(self.update_navigation_buttons)
+        self.update_navigation_buttons()
+
         batch = QPushButton("Batch filter…")
         batch.clicked.connect(lambda: self.main_window.menu_manager.open_batch_filter())
-        specimen_layout.addWidget(batch)
-        status_layout.addLayout(specimen_layout)
-
+        status_layout.addWidget(batch)
         status_group.setLayout(status_layout)
         return status_group
 
@@ -2262,83 +2273,21 @@ class DataTab(QWidget):
             self.range_down_combo.blockSignals(False)
 
     def navigate_previous(self):
-        """Select the previous specimen."""
-        current_specimen = self.specimen_combo.currentText()
-
-        if not current_specimen or current_specimen == "Select a specimen...":
-            return
-
-        if self.resetclass is not None:
-            specimens = self.resetclass.siteslist()
-            if current_specimen in specimens:
-                current_index = specimens.index(current_specimen)
-                if current_index > 0:
-                    self.specimen_combo.setCurrentText(specimens[current_index - 1])
-        elif self.sample_data:
-            # Fallback to sample_data for backward compatibility
-            specimens = list(self.sample_data.keys())
-            if current_specimen in specimens:
-                current_index = specimens.index(current_specimen)
-                if current_index > 0:
-                    self.specimen_combo.setCurrentText(specimens[current_index - 1])
+        # Index zero is the placeholder. Use the selector's normal change handler
+        # so pending temperature edits are saved before switching specimens.
+        index = self.specimen_combo.currentIndex()
+        if index > 1:
+            self.specimen_combo.setCurrentIndex(index - 1)
 
     def navigate_next(self):
-        """Select the next specimen."""
-        current_specimen = self.specimen_combo.currentText()
-
-        if not current_specimen or current_specimen == "Select a specimen...":
-            return
-
-        if self.resetclass is not None:
-            specimens = self.resetclass.siteslist()
-            if current_specimen in specimens:
-                current_index = specimens.index(current_specimen)
-                if current_index < len(specimens) - 1:
-                    self.specimen_combo.setCurrentText(specimens[current_index + 1])
-        elif self.sample_data:
-            # Fallback to sample_data for backward compatibility
-            specimens = list(self.sample_data.keys())
-            if current_specimen in specimens:
-                current_index = specimens.index(current_specimen)
-                if current_index < len(specimens) - 1:
-                    self.specimen_combo.setCurrentText(specimens[current_index + 1])
+        index = self.specimen_combo.currentIndex()
+        if 0 <= index < self.specimen_combo.count() - 1:
+            self.specimen_combo.setCurrentIndex(index + 1)
 
     def update_navigation_buttons(self):
-        """Enable navigation according to the current specimen position."""
-        if not hasattr(self, 'prev_btn') or not hasattr(self, 'next_btn'):
-            return
-
-        current_specimen = self.specimen_combo.currentText()
-
-        if current_specimen == "Select a specimen...":
-            self.prev_btn.setEnabled(False)
-            self.next_btn.setEnabled(False)
-            return
-
-        can_go_prev = False
-        can_go_next = False
-
-        specimens = []
-        if self.resetclass is not None:
-            specimens = self.resetclass.siteslist()
-        elif self.sample_data:
-            specimens = list(self.sample_data.keys())
-
-        if specimens and current_specimen in specimens:
-            try:
-                current_index = specimens.index(current_specimen)
-
-                if current_index > 0:
-                    can_go_prev = True
-
-                if current_index < len(specimens) - 1:
-                    can_go_next = True
-
-            except (ValueError, IndexError):
-                pass
-
-        self.prev_btn.setEnabled(can_go_prev)
-        self.next_btn.setEnabled(can_go_next)
+        index = self.specimen_combo.currentIndex()
+        self.previous_specimen_button.setEnabled(index > 1)
+        self.next_specimen_button.setEnabled(0 <= index < self.specimen_combo.count() - 1)
 
     def clear_data_display(self):
         """Replace the displayed parameter values with dashes."""
