@@ -9,7 +9,7 @@
 <p align="center">
   Paleointensity analysis from paired RESET demagnetization measurements<br>
   Developed by <strong>Mengqing Wang</strong> and <strong>Shaochen Hu</strong><br>
-  Paleomagnetism and Planetary Magnetism<br>
+  Paleomagnetism and Planetary Magnetism Laboratory<br>
   School of Geophysics and Geomatics, China University of Geosciences
 </p>
 
