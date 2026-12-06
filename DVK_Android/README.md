@@ -19,6 +19,8 @@ Open the APK on **Android 8.0 or later**. If Android prompts you, allow your fil
 
 The app runs locally in Android System WebView. No server or Python installation is required. If the opening screen stalls or a compressed file fails to open, update Android System WebView or Chrome and reopen DVK GUI.
 
+See the [installation guide](release/INSTALL.txt) for the official signing certificate fingerprint and steps to verify your APK.
+
 ## Try the built-in specimen
 
 On first launch, the app opens **S01**, a synthetic specimen measured with a laboratory field of **50 µT**. To return to it later, save your work before choosing **Import data → Clear local data and restore example**.
@@ -78,37 +80,10 @@ On Windows, install PowerShell 7, JDK 17 or 18, Android SDK Platform 35 and Buil
 
 # Build with the existing signing identity.
 .\build.ps1
-python tests/verify_release.py
 ```
 
-The build writes a signed APK, SHA-256 checksum and distribution ZIP to `release/`. The verification script checks the packaged assets, archive contents and checksum.
+The build writes a signed APK, SHA-256 checksum and distribution ZIP to `release/`. See the [development guide](DEVELOPMENT.md) for release verification, desktop comparisons and device tests.
 
 For upgrades, reuse the original signing key, increment `versionCode`, update `versionName` in [AndroidManifest.xml](AndroidManifest.xml) and revise the [installation guide](release/INSTALL.txt). A privately signed build cannot update an official installation.
 
 Keep the keystore and password private. Back up both securely before moving computers. The default signing directory is `%LOCALAPPDATA%\DVK\signing`. Windows protects `password.dpapi` under the current account.
-
-<details>
-<summary>Release certificate and development tests</summary>
-
-Original release certificate SHA-256 fingerprint
-
-```text
-0a2b0cebdf3b18591056b62d7487ade4bba7876ea7ab6306e314d3f4110e6a67
-```
-
-Use Node.js for the JavaScript tests and the repository's Python environment for desktop comparisons. Browser tests require the indicated browser or Playwright setup.
-
-```powershell
-node --test tests/*.test.js
-..\.venv\Scripts\python -B tests/compare_desktop.py
-..\.venv\Scripts\python -B tests/check_xlsx.py 'C:\Program Files\Google\Chrome\Application\chrome.exe'
-# Requires Playwright and Chromium. Set BROWSER_EXE to use Edge.
-node tests/ui.test.js
-..\.venv\Scripts\python -B tests/compare_plots.py
-..\.venv\Scripts\python -B tests/check_project.py
-python tests/verify_release.py
-```
-
-Repeat the comparisons when either analysis implementation changes. On a physical device, also check rotation, split screen, file selection, reopening saved projects and upgrades with the same signing key.
-
-</details>

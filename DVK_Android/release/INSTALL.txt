@@ -3,6 +3,17 @@ DVK GUI for Android  •  1.1.1
 Installation
 Open the APK on an Android 8.0 or newer phone or tablet with an up-to-date Android System WebView or Chrome. Install over the previous signed DVK release to keep app data. If prompted, allow installation from your trusted file manager for this installation. SHA256SUMS.txt contains the APK checksum. Analysis works offline. Android controls the language of its system file picker.
 
+Verify the APK signature (optional)
+On a computer with Android SDK Build Tools, run the following command from the download directory. Substitute the actual APK filename if needed.
+
+    apksigner verify --verbose --print-certs DVK_GUI_1.1.1_Android.apk
+
+Confirm that verification succeeds and that the signer certificate SHA-256 digest matches the official release fingerprint below.
+
+0a2b0cebdf3b18591056b62d7487ade4bba7876ea7ab6306e314d3f4110e6a67
+
+The certificate fingerprint identifies the signing certificate across releases signed with this key. The file checksum in SHA256SUMS.txt applies to one specific APK. If signature verification fails or the fingerprint differs, check the download source before installing.
+
 Projects
 Use Open project to load a portable .dvk file. Save project writes a copy using the system document picker. Keep the .dvk extension. The archive includes both measurement rounds, the optional lab field file, specimen selection, temperature ranges and filters. Share it only with people allowed to access the measurements. The app also attempts to retain the latest session locally. Save a project before clearing data or uninstalling.
 If you upgraded from an older mobile session without source files, record your ranges and reimport the original measurements before saving a project. The program cannot reconstruct the original files from fitted points.
