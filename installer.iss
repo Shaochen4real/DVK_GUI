@@ -61,6 +61,14 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
+#if FileExists(AppSource + "\_internal\PySide6\plugins\tls\qschannelbackend.dll")
+[InstallDelete]
+; In-place upgrades otherwise retain the old Qt OpenSSL plugin and its DLLs.
+Type: files; Name: "{app}\_internal\PySide6\plugins\tls\qopensslbackend.dll"
+Type: files; Name: "{app}\_internal\libssl-3-x64.dll"
+Type: files; Name: "{app}\_internal\libcrypto-3-x64.dll"
+#endif
+
 [Files]
 ; Include the complete standalone application.
 Source: "{#AppSource}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs

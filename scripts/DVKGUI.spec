@@ -47,6 +47,21 @@ a = Analysis(
     binaries=binaries, datas=datas, hiddenimports=hidden,
     excludes=["tkinter", "sklearn", "pytest", "hypothesis", "ultraplot.tests", "ultraplot.mcp"],
 )
+# Qt's OpenSSL plugin probes DLLs on PATH even when Schannel is available.
+# PyInstaller can resolve the two libraries from different installations.
+# Keep the Windows TLS backend and leave Python's own lib*-3.dll pair alone.
+qt_openssl = {
+    "pyside6/plugins/tls/qopensslbackend.dll",
+    "libssl-3-x64.dll",
+    "libcrypto-3-x64.dll",
+}
+a.binaries = [
+    entry for entry in a.binaries
+    if Path(entry[0]).as_posix().lower() not in qt_openssl
+]
+if not any(Path(dest).name.lower() == "qschannelbackend.dll" for dest, _, _ in a.binaries):
+    raise RuntimeError("Qt Schannel is required for Windows update checks")
+
 exe = EXE(
     PYZ(a.pure), a.scripts, [], exclude_binaries=True, name="DVKGUI",
     console=False, upx=False, version=metadata, icon=str(root / "icon" / "DVKlogo.ico"),
