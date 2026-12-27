@@ -1,7 +1,7 @@
 <p align="center">
   <img src="icon/DVKlogo.png" width="92" height="92" alt="DVK GUI application icon">
   &nbsp;&nbsp;&nbsp;&nbsp;
-  <img src="docs/images/ppml.png" width="92" height="92" alt="PPML laboratory logo">
+  <img src="icon/PPMLlogo.png" width="92" height="92" alt="PPML laboratory logo">
 </p>
 
 <h1 align="center">DVK GUI</h1>
@@ -20,17 +20,20 @@
   · <a href="examples/">Example data</a>
 </p>
 
-DVK GUI lets you examine both demagnetization rounds side by side, choose a temperature interval for each specimen, and see how the inferred field changes when you move either endpoint. You can compare fits across a collection and share the measurements and analysis settings in a single `.dvk` file.
+DVK GUI estimates paleointensity from two rounds of RESET measurements. Inspect both rounds side by side, compare fits across specimens and share the measurements and analysis settings in a single `.dvk` project.
+
+- **[Choose a temperature range](#compare-intervals)** for each specimen or apply one interval across a collection. The stability map shows how much the estimate changes when you move either endpoint by one step.
+- **[Export figures in batches](#batch-figure-export)** for any combination of specimens and plots. An Excel workbook links each result to its figures.
 
 ![DVK GUI showing the RESET fit, moment curves and specimen statistics for S01 from 100 to 400 °C](docs/images/specimen.png)
 
-*The Windows 1.1.2 example uses a laboratory field of 50 µT. Four paired steps from 100 to 400 °C give a paleointensity estimate of **44.84 ± 1.81 µT (2σ)**.*
+*DVK GUI v1.1.2 · Specimen S01 · Four paired steps from 100 to 400 °C give **44.84 ± 1.81 µT (2σ)** with a laboratory field of 50 µT.*
 
 [Install](#install) · [First analysis](#first-analysis) · [Input format](#input-format) · [Read the plots](#read-the-plots) · [Compare intervals](#compare-intervals) · [Screen specimens](#screen-specimens) · [Save and export](#save-and-export) · [Troubleshooting](#troubleshooting) · [Run from source](#run-from-source)
 
 ## Install
 
-Download the package for your system from [Releases](https://github.com/Shaochen4real/DVK_GUI/releases). Desktop packages include Python. The guide below follows the desktop app. Some screenshots show earlier labels. See the [Android guide](DVK_Android/README.md) for phone and tablet controls.
+Download the package for your system from [Releases](https://github.com/Shaochen4real/DVK_GUI/releases). Desktop packages include Python. The screenshots below show the v1.1.2 desktop app. See the [Android guide](DVK_Android/README.md) for phone and tablet controls.
 
 | System | Package | How to start |
 | --- | --- | --- |
@@ -102,11 +105,17 @@ Hold **Ctrl** and scroll to zoom the plots together. **Ctrl+0** fits them to the
 
 The **RESET Results** panel shows **Paleointensity (μT)** with its 2σ uncertainty and **B<sub>Input</sub> (μT)** for the laboratory field. The direction statistics for each round appear alongside them.
 
-Use **Apply to all specimens** to reuse the current lower and upper temperatures throughout the collection. Confirm the interval before applying it. Specimens missing an endpoint or unable to produce a valid fit retain their previous range. Open the details of the warning to see which specimens were skipped.
-
 ## Compare intervals
 
-Choose **Analysis → Temperature Search and Stability Map** or click **Search temperature ranges**. DVK GUI tries every contiguous interval with at least three distinct temperatures shared by both rounds. S01 has seven shared temperatures and yields **15 candidate intervals**.
+<p align="center">
+  <img src="docs/images/temperature-range.png" width="250" alt="Temperature Range set to 100–400 °C with buttons to apply the range to all specimens or search other intervals">
+</p>
+
+Set **Lower** and **Upper** to update the current specimen. For S01, changing the range from **0–580 °C** to **100–400 °C** changes the estimate from **42.41** to **44.84 µT**.
+
+To reuse both endpoints, click **Apply to all specimens** and confirm. Specimens missing an endpoint or without a valid fit keep their previous ranges. The warning lists skipped specimens under **Show Details**.
+
+Click **Search temperature ranges** or choose **Analysis → Temperature Search and Stability Map** to compare every contiguous interval with at least three temperatures shared by both rounds. S01 has seven shared temperatures and **15 candidate intervals**.
 
 ![Temperature search for S01 with the stability map and the corresponding table of candidate fits](docs/images/temperature-search.png)
 
@@ -153,13 +162,15 @@ Try **Add rule** twice and set **n ≥ 4** and **β ≤ 0.1**. S01 passes both a
 
 ### Batch figure export
 
-Choose **Export Data → Export Figures** and check the specimens and panels to include. The initial selection includes every specimen and all six plots. Select PNG (default), PDF, SVG, TIFF or JPEG, then choose a destination. Each plot uses its specimen’s current interval and the active plot style.
+Open **Export Data → Export Figures**. By default, DVK GUI selects **all specimens**, **all six plots** and **PNG**. Adjust either list, choose PNG, PDF, SVG, TIFF or JPEG, then click **Choose folder**. Each figure uses the specimen’s current temperature range and plot style.
 
-The desktop app creates a new **DVK Figures** folder. Android saves a ZIP with the same layout. Extract it before opening the workbook.
+<p align="center">
+  <img src="docs/images/export-figures.png" width="712" alt="Export Figures with S01 and S02 selected for RESET and moment versus temperature plots, producing four PNG files">
+</p>
 
-- **One plot per specimen** puts the images next to `Specimen Summary.xlsx`.
-- **Multiple plots per specimen** creates one folder per specimen, such as `S01/S01_Rresetplot.png`.
-- **Specimen Summary.xlsx** lists temperature bounds, paleointensity, 2σ, laboratory field, MAD, DANG and fit statistics. Use the links to open the corresponding figures. Keep the workbook and images together when moving an export.
+In this example, two specimens and two plots produce **four PNG files**. Inside `DVK Figures`, each specimen gets its own folder (`S01/` and `S02/`). If you select only one plot, all images sit beside `Specimen Summary.xlsx`.
+
+Open **Specimen Summary.xlsx** to review temperature bounds, paleointensity, 2σ uncertainty, laboratory field, MAD, DANG and fit statistics. Click a filename to open its figure. Keep the workbook and images together so the links work. On Android, extract the exported ZIP first.
 
 ### Data tables
 
