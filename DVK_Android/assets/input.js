@@ -135,7 +135,7 @@
     const bytes = new Uint8Array(await file.arrayBuffer());
     if (bytes[0] === 80 && bytes[1] === 75) return workbook(bytes);
     if (/\.xls$/i.test(file.name) || bytes[0] === 0xd0 && bytes[1] === 0xcf)
-      fail("Save the older XLS file as XLSX or CSV before importing.");
+      return root.LegacyTable.read(bytes);
     for (const charset of ["utf-8","gb18030","windows-1252"]) {
       let text;
       try { text = new TextDecoder(charset,{fatal:true}).decode(bytes); }

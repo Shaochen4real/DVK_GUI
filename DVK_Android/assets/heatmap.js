@@ -28,7 +28,7 @@
     const text=(a,b,t,attrs="")=>'<text x="'+a+'" y="'+b+'" '+attrs+'>'+escape(t)+'</text>';
     const rotated=(a,b,t,angle)=>text(0,0,t,'transform="translate('+a+' '+b+') rotate('+angle+')"');
     const titleFit=title.length>43?' textLength="440" lengthAdjust="spacingAndGlyphs"':'';
-    let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 424" font-family="sans-serif" font-size="16" text-anchor="middle" role="group" aria-label="'+escape(title)+'">'+
+    let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 424" font-family="Arial, sans-serif" font-style="normal" font-size="16" text-anchor="middle" role="group" aria-label="'+escape(title)+'">'+
       '<title>'+escape(title)+'</title><rect width="480" height="424" fill="white"/>'+
       text(240,26,title,'font-size="18" font-weight="bold"'+titleFit)+
       '<rect x="66" y="49" width="300" height="300" fill="#e1e3e5" stroke="#333"/>';
@@ -68,9 +68,9 @@
     if(!host.querySelector("select")) host.innerHTML=
       '<div class="row spread"><label>Heatmap <select id="mapMetric">'+
       Object.entries(labels).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join("")+
-      '</select></label><button id="saveMap">Export heatmap as SVG</button></div>'+
+      '</select></label><select class="oneFormat" id="mapFormat" aria-label="Heatmap format"><option>SVG</option><option>PNG</option><option>PDF</option></select><button id="saveMap">Export heatmap</button></div>'+
       '<div id="mapScroll"><div id="mapImage"></div></div>'+
-      '<p>Tap a valid cell or a table row to apply its range. Orange outlines the current fit when present. Gray means no value. Scroll sideways on dense maps.</p>'+
+      '<p>Tap a valid cell or a table row to select its range. Orange outlines the current fit when present. Gray means no value. Scroll sideways on dense maps.</p>'+
       '<p id="mapDetails" aria-live="polite"></p>';
     const select=document.getElementById("mapMetric"),image=document.getElementById("mapImage");
     const steps=Engine.steps(sample);
@@ -87,7 +87,7 @@
         "The current range is outside the candidate set.";
       const button=document.getElementById("saveMap");
       button.disabled=!windows.length;
-      button.onclick=()=>save("DVK-temperature-"+select.value+".svg","image/svg+xml",svg);
+      button.onclick=()=>save("DVK-temperature-"+select.value,document.getElementById("mapFormat").value.toLowerCase(),svg);
     }
     function activate(e) {
       const cell=e.target.closest("[data-cell]");

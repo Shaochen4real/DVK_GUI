@@ -6,6 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; img-src 'self' file: data:; base-uri 'none'; form-action 'none'">
 <title>DVK</title>
 <link rel="stylesheet" href="style.css">
+<script defer src="legacy.js"></script>
 <script defer src="input.js"></script>
 <script defer src="engine.js"></script>
 <script defer src="project.js"></script>
@@ -13,6 +14,7 @@
 <script defer src="zij.js"></script>
 <script defer src="polar.js"></script>
 <script defer src="heatmap.js"></script>
+<script defer src="exports.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body>
@@ -26,7 +28,7 @@
 </nav>
 <section id="import" hidden>
 <h2>Import both measurement rounds</h2>
-<p>Choose CSV, tab-delimited text or XLSX files. Skip the lab field file if both rounds include the field.</p>
+<p>Choose CSV, tab-delimited text or Excel files (XLSX or XLS). Skip the lab field file if both rounds include the field.</p>
 <form id="files" novalidate>
 <div class="files">
 <label>Round 1 (R1)<span class="picker"><span>Choose file</span><input required type="file" id="r1"></span></label>
@@ -49,18 +51,33 @@
 <h2>Temperature range</h2>
 <form id="range"><div class="pair"><label>Lower (°C)<select id="low"></select></label><label>Upper (°C)<select id="high"></select></label></div>
 <button class="primary wide">Apply range</button></form>
+<button class="wide" id="applyAll">Apply to all specimens</button>
 <button class="wide" id="search">Search all ranges</button>
 </section>
+<section class="tools">
+<h2>Export Data</h2>
+<button class="wide" id="figures">Export Figures…</button>
+<div class="pair"><button id="dataExport">Results</button><button id="tempExport">Temperatures</button></div>
+<label>Table format<select id="tableFormat"><option>XLSX</option><option>CSV</option><option>TXT</option></select></label>
+</section>
+<details class="tools"><summary>Data and plot settings</summary>
+<label class="picker">Load Temperature<input id="tempFile" type="file"></label>
+<label>Data View<select id="sourceList"><option value="r1">Round 1</option><option value="r2">Round 2</option><option value="labf">Lab field</option></select></label>
+<button id="viewSource" class="wide">View table</button>
+<button class="wide" id="styleOpen">Style and zoom…</button>
+</details>
 <button class="wide" id="jumpBatch">Filter and export specimens</button>
 </aside>
 <article>
 <div id="overview">
 <div class="heading"><div><small id="site"></small><h1 id="name"></h1></div><span id="interval"></span></div>
-<section id="summary" aria-live="polite"></section>
+<h2>RESET Results</h2><section id="summary" aria-live="polite"></section>
 </div>
 <section id="windows" hidden tabindex="-1">
 <div class="row spread"><h2>Candidate ranges</h2><button id="closeSearch">Hide</button></div>
 <p>Ranges are ranked by the largest absolute change in field (max ΔB) when either endpoint moves one step. Check the neighbor count and fit quality before choosing a range. Tap a range to apply it.</p>
+<div class="filters" id="windowFilters"><label>Min steps<input type="number" id="stepsFilter" min="3" value="3"></label><label>Min neighbors<input type="number" id="neighborsFilter" min="0" max="4" value="0"></label><label>Max β<input type="number" id="betaFilter" min="0" step="any"></label><label>Min FRAC<input type="number" id="fracFilter" min="0" step="any"></label></div>
+<div class="row spread"><label><input id="previewRange" type="checkbox"> Preview before applying</label><button id="commitRange" hidden>Apply preview</button></div>
 <div id="heatmap"></div>
 <div class="row spread"><span id="found"></span><button id="saveWindows">Export ranges as CSV</button></div>
 <div class="scroll" id="candidates"></div>
@@ -70,12 +87,27 @@
 <h2>Filter and export specimens</h2>
 <p>Filters use each specimen’s current fit. Leave a filter blank to skip it. Missing values fail an active filter.</p>
 <div class="filters"><label>Specimen name<input id="query" type="search"></label><label>n ≥<input id="minN" type="number" min="0" step="1" inputmode="numeric"></label><label>β ≤<input id="maxBeta" type="number" min="0" step="any" inputmode="decimal"></label><label>FRAC ≥<input id="minFrac" type="number" step="any" inputmode="decimal"></label></div>
+<div id="rules"></div>
+<div class="row spread"><button id="addRule">Add rule</button><label>Show<select id="ruleView"><option>Passed</option><option>All</option><option>Failed</option></select></label></div>
 <div class="row spread"><span id="matched"></span><button id="export" class="primary">Export visible rows as CSV</button></div>
 <div class="scroll" id="results"></div>
 <button class="wide" id="jumpTop">Back to specimen</button>
 </section>
 </article>
 </div>
+<dialog id="exportDialog">
+<h2>Export Figures</h2>
+<p>Select specimens and plots. The ZIP includes Specimen Summary.xlsx and groups multiple images by specimen.</p>
+<div id="choices"></div>
+<label>Image format<select id="imageFormat"><option>PNG</option><option>PDF</option><option>SVG</option><option>TIFF</option><option>JPEG</option></select></label>
+<p role="status" id="fileCount"></p>
+<div class="row spread"><button id="cancelExport">Cancel</button><button class="primary" id="saveFigures">Save ZIP</button></div>
+</dialog>
+<dialog id="viewer"><div class="row spread"><h2 id="viewTitle">Data View</h2><button id="closeView">Close</button></div>
+<div id="raw" class="scroll"></div><div class="row spread"><button id="pageBack">Previous</button><span id="pageCount"></span><button id="pageNext">Next</button></div></dialog>
+<dialog id="styleDialog"><h2>Style and zoom</h2><label>Plot size<input type="range" id="zoom" min="0.2" max="0.8" step="0.02"></label><div id="styleFields"></div>
+<div class="row spread"><button id="cancelStyle">Cancel</button><button id="resetStyle">Defaults</button><button id="saveStyle" class="primary">Apply</button></div></dialog>
+<details class="tools"><summary>Help and About · DVK GUI 1.1.2</summary><p>Import both measurement rounds or open a DVK project. Select a specimen, choose a temperature range, then use Apply range or Apply to all specimens. Save a project before replacing your data.</p><p>DVK GUI by Mengqing Wang and Shaochen Hu. Paleomagnetism and Planetary Magnetism, China University of Geosciences.</p><p>RESET method · doi:10.1029/2020GL091617</p><button id="guide">User guide</button> <button id="updates">Check for updates</button></details>
 <footer id="storage"></footer>
 </main>
 </body>

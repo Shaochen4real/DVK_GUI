@@ -1,4 +1,4 @@
-DVK GUI for Android  •  1.1.1
+DVK GUI for Android  •  1.1.2
 
 Installation
 Open the APK on an Android 8.0 or newer phone or tablet with an up-to-date Android System WebView or Chrome. Install over the previous signed DVK release to keep app data. If prompted, allow installation from your trusted file manager for this installation. SHA256SUMS.txt contains the APK checksum. Analysis works offline. Android controls the language of its system file picker.
@@ -6,7 +6,7 @@ Open the APK on an Android 8.0 or newer phone or tablet with an up-to-date Andro
 Verify the APK signature (optional)
 On a computer with Android SDK Build Tools, run the following command from the download directory. Substitute the actual APK filename if needed.
 
-    apksigner verify --verbose --print-certs DVK_GUI_1.1.1_Android.apk
+    apksigner verify --verbose --print-certs DVK_GUI_1.1.2_Android.apk
 
 Confirm that verification succeeds and that the signer certificate SHA-256 digest matches the official release fingerprint below.
 
@@ -19,9 +19,13 @@ Use Open project to load a portable .dvk file. Save project writes a copy using 
 If you upgraded from an older mobile session without source files, record your ranges and reimport the original measurements before saving a project. The program cannot reconstruct the original files from fitted points.
 
 Plots and temperature search
-All six desktop panels appear in order, with individual SVG export and data tables. The layout adapts to the available width. Use Search all ranges to display the stability heatmap and ranked table. Choose a metric, tap a valid cell or row to apply the range and update the plots, or export the heatmap as SVG. Gray indicates a missing value or unavailable range. Small changes alone do not guarantee a reliable estimate. Check neighbors and fit quality.
+All six desktop panels appear in order, with individual figure export and data tables. The layout adapts to the available width. Use Search all ranges to display the stability heatmap and ranked table. Choose a metric, tap a valid cell or row to apply the range and update the plots, or export the heatmap as SVG. Gray indicates a missing value or unavailable range. Small changes alone do not guarantee a reliable estimate. Check neighbors and fit quality.
 The example S01 should give 42.408 ± 1.237 µT (2σ) over 0–580 °C and 15 candidate ranges. Search results report 1σ.
 
 Input and compatibility
-Import data accepts matching specimen names in two rounds, at least three common temperatures and one lab field in µT per specimen. Follow examples/R1.csv and R2.csv. The separate field file is optional when measurements include lab_f. Use UTF-8 CSV, tab-delimited text or the first worksheet of XLSX. Convert legacy XLS first. Each input is limited to 24 MiB, projects to 76 MiB. Compressed archives require a recent WebView.
-The app reads compatible version 1 DVK and ipRESET projects and saves DVK version 1. Mobile uses shared temperature steps, default plot styles, and a subset of desktop screening rules. Extra desktop rules, styles and zoom are retained on resave. Check steps are excluded. Curvature and full desktop statistics are unavailable. Verify research results against the desktop application. Android hardware testing is pending.
+Import data accepts matching specimen names in two rounds, at least three common temperatures and one lab field in µT per specimen. Follow examples/R1.csv and R2.csv. The separate field file is optional when measurements include lab_f. Use UTF-8 CSV, tab-delimited text or the first worksheet of XLSX. Excel 97–2003 XLS tables with ordinary text and numeric cells are also supported. Convert older formats to XLSX. Each input is limited to 24 MiB, projects to 76 MiB. Compressed archives require a recent WebView.
+The app reads compatible version 1 DVK and ipRESET projects and saves DVK version 1. It fits shared temperatures and excludes check steps. Use the desktop application to review records with different step sequences. Verify results before reporting them.
+
+Batch operations
+Choose Apply to all specimens to set one interval across compatible specimens. Skipped specimens keep their previous ranges. Data and plot settings contains Load Temperature, Data View and Style and zoom. Export Data writes result and temperature tables as XLSX, CSV or tab-delimited TXT.
+Export Figures defaults to all specimens, all six plots and PNG. Select PDF, SVG, TIFF or JPEG as needed. Save and extract the ZIP before opening Specimen Summary.xlsx. When multiple figures are selected, each specimen has its own folder. Keep the folders and workbook together so relative links work. Android PDF figures contain raster images. Choose SVG for vector output.

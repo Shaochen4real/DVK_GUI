@@ -26,7 +26,7 @@ def displayed(raw):
     """Normalize the mathtext subset used by desktop captions to SVG text."""
     superscript = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
     def math_part(match):
-        text = match[1].replace(" ", "").replace(r"\;", " ").replace(r"\times", "×")
+        text = match[1].replace(" ", "").replace(r"\,", "").replace(r"\;", " ").replace(r"\times", "×")
         text = re.sub(r"\^\{?(-?\d+)\}?", lambda m: m[1].translate(superscript), text)
         return text.replace(r"\mathrm", "").replace("{", "").replace("}", "")
     return re.sub(r"\$([^$]*)\$", math_part, raw).strip()

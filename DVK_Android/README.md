@@ -6,7 +6,7 @@
 
 <p align="center">
   Offline paleointensity analysis from paired RESET demagnetization measurements<br>
-  <a href="https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.1.1/DVK_GUI_1.1.1_Android.apk"><strong>Download Android APK · v1.1.1</strong></a>
+  <a href="https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.1.2/DVK_GUI_1.1.2_Android.apk"><strong>Download Android APK · v1.1.2</strong></a>
   · <a href="release/examples/">Example data</a>
   · <a href="../README.md">Desktop guide</a>
 </p>
@@ -34,7 +34,7 @@ On first launch, the app opens **S01**, a synthetic specimen measured with a lab
 | 0–580 °C | 7 | 42.408 ± 1.237 µT |
 | 100–400 °C | 4 | 44.843 ± 1.807 µT |
 
-Tap **Search all ranges** to compare all 15 candidate intervals. Tap a valid heatmap cell or table row to apply that interval and redraw the plots. Gray cells indicate unavailable ranges or missing values.
+Tap **Search all ranges** to compare all 15 candidate intervals. Filter by minimum steps, neighbor count, β or FRAC. Tap a valid cell or row to update the fit. To inspect a range first, enable **Preview before applying** and confirm with **Apply preview**. Gray cells indicate unavailable ranges or missing values.
 
 The table ranks intervals by **max ΔB**, the largest absolute change in the estimate when one endpoint moves by one temperature step. A small change is easier to interpret when several neighboring intervals are available. Inspect the neighbor count, plots and fit quality together. The search table reports **1σ**, while the specimen summary shows **2σ**.
 
@@ -55,18 +55,38 @@ specimen,treatment,treatment_type,moment,lab_f,dec_s,inc_s
 S01,0,T,1.0,50,25.0,46.0
 ```
 
-Each specimen needs at least three temperatures shared by both rounds. The mobile fit excludes check steps. Use UTF-8 CSV, tab-delimited text or the first worksheet of an XLSX workbook. Convert legacy XLS files before importing. Each input file can be up to 24 MiB.
+Each specimen needs at least three temperatures shared by both rounds. The mobile fit excludes check steps. Use UTF-8 CSV, tab-delimited text or the first worksheet of an XLSX workbook. The reader also accepts ordinary Excel 97–2003 XLS tables. Convert older or complex sheets to XLSX first. Each input file can be up to 24 MiB.
 
-## Review, export and resume
+## Work with a collection
 
-- **Switch specimens** with the **←** and **→** buttons or choose a name from the list. Each specimen keeps its own temperature interval.
-- **Compare specimens** under **Filter and export specimens**. Filter by name, minimum *n*, maximum β or minimum FRAC. **Export visible rows as CSV** saves only the matching fits.
-- **Export an interval search** with **Export ranges as CSV**. Save individual plots and the heatmap as SVG for figures.
-- **Save project** writes a portable `.dvk` file with the input measurements, selected specimen, intervals and filters. Use **Open project** to resume. Projects can be up to 76 MiB. Keep a saved copy before clearing app data or uninstalling.
+- Use **←** and **→** or the specimen list to switch between fits. **Apply range** changes the current specimen. **Apply to all specimens** copies both endpoints to every compatible specimen. A skipped specimen keeps its previous fit.
+- Open **Data and plot settings** to inspect source tables, import a [temperature table](../examples/temperatures.csv) or change colors, markers, line styles and zoom.
+- Under **Filter and export specimens**, search by name, set thresholds or choose **Add rule**. Select **All**, **Passed** or **Failed** to inspect the results. The visible-row CSV includes the rules and reasons for failure.
+- **Export Data** saves all results or temperature intervals as XLSX, CSV or tab-delimited TXT. **Save project** creates a portable `.dvk` copy with source files and analysis settings. Keep a copy before clearing app data or uninstalling.
+
+## Export figures and results
+
+1. Tap **Export Data → Export Figures**. All specimens and all six plots are checked initially. Use **None** and then check the items you want for a smaller export.
+2. Choose PNG (default), PDF, SVG, TIFF or JPEG. Tap **Save ZIP** and choose a destination in the Android file picker.
+3. Extract the ZIP and open **Specimen Summary.xlsx**. Each row contains the specimen, temperature interval, paleointensity, 2σ uncertainty, laboratory field, directional statistics, fit quality and links to the images.
+
+For one selected plot, the images sit beside the workbook. For two or more, each specimen has a separate folder. Keep the extracted folders and workbook together. For example, a two-plot export looks like this.
+
+```text
+Specimen Summary.xlsx
+S01/
+    S01_Rresetplot.png
+    S01_R1R2MTchange.png
+S02/
+    S02_Rresetplot.png
+    S02_R1R2MTchange.png
+```
 
 ### Desktop compatibility
 
-Android opens compatible version 1 DVK and ipRESET projects and writes DVK version 1. It uses default plot styles and a subset of the desktop screening rules. Additional desktop rules, styles and zoom settings survive a round trip. Use the [desktop application](../README.md) to review curvature, full statistics and screening results before reporting estimates.
+Android opens compatible DVK and ipRESET version 1 projects and saves DVK version 1. Projects can be up to 76 MiB. Saved ranges, screening rules, styles and zoom travel with the project. The Android fit uses shared primary steps. Check steps are excluded. Review datasets with different round endpoints in the [desktop application](../README.md).
+
+Android uses its system file picker and exports batches as ZIP files. PDF figures contain high-resolution raster images. Choose SVG for vector output. Plot labels request Arial with an upright unit style. Devices without Arial substitute a system sans-serif font. **Help and About** opens the user guide or the latest release in an external browser.
 
 ## Build from source
 

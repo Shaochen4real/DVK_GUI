@@ -34,6 +34,8 @@
       const ext=extension(name);
       if (bytes[0]===80 && bytes[1]===75) {
         if (ext!==".xlsx") name+=".xlsx";
+      } else if(bytes[0]===0xd0 && bytes[1]===0xcf) {
+        if(ext!==".xls") name+=".xls";
       } else {
         // pandas selects its separator by extension. Convert mobile-only
         // delimiters and extensions to ordinary CSV for desktop portability.
@@ -134,8 +136,8 @@
       if (!name && role==="labf") continue;
       if (typeof name!=="string") fail("Invalid project input name.");
       const ext=extension(name);
-      if (!["",".csv",".txt",".dat",".xlsx"].includes(ext))
-        fail("Unsupported embedded file "+name+". Convert older XLS files to XLSX or CSV first.");
+      if (!["",".csv",".txt",".dat",".xlsx",".xls"].includes(ext))
+        fail("Unsupported embedded file "+name+".");
       const bytes=await read("inputs/"+role+ext,false,limit);
       sources[role]=source(name,bytes);
       files.push(new File([bytes],name));
@@ -147,9 +149,7 @@
       warnings.push("The rounds have different endpoints. Mobile uses shared steps and retains the original bounds until you change the range.");
     const index=state.selected===null?0:samples.findIndex(s=>s.name===state.selected);
     if (index<0) fail("The selected specimen is missing from the project.");
-    const {values:filters,extra}=mobileFilters(state.filters);
-    if (extra.length || state.filters.view==="Failed" || (state.filters.view!=="Passed" && filters.slice(1).some(Boolean)))
-      warnings.push("Mobile shows specimens passing supported filters. Other desktop rules and the desktop view are retained when saving.");
+    const {values:filters}=mobileFilters(state.filters);
     return {samples,index,ranges,filters,sources,projectState:state,demo:false,warnings};
   }
 
@@ -167,12 +167,12 @@
       ranges[s.name]=previous && same(mobileRange(s,previous),bounds) ? previous : [...bounds,...bounds];
     });
     const manifest={format:"DVK",version:1,inputs,ranges,selected:data.samples[data.index].name,
-      filters:desktopFilters(data.filters || ["","","",""],old.filters || {}),
-      styles:old.styles || styles,zoom:old.zoom || 0.4};
+      filters:data.screen || desktopFilters(data.filters || ["","","",""],old.filters || {}),
+      styles:data.styles || old.styles || styles,zoom:data.zoom || old.zoom || 0.4};
     const json=utf8.encode(JSON.stringify(manifest,null,2));
     if (json.length>manifestLimit) fail("The project settings exceed 2 MiB.");
     return zip([["project.json",json],...entries]);
   }
-  root.Projects=Object.freeze({capture,demo,open,encode});
+  root.Projects=Object.freeze({capture,demo,open,encode,zip,styles});
   if (typeof module!=="undefined") module.exports=root.Projects;
 })(globalThis);

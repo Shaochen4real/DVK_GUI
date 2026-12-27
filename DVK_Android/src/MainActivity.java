@@ -12,6 +12,8 @@ import android.webkit.*;
 import android.widget.*;
 import java.io.*;
 import java.util.Locale;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 public final class MainActivity extends Activity {
     private static final String HOME = "file:///android_asset/index.html";
@@ -19,6 +21,7 @@ public final class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> picker;
     private volatile File pending;
+    private final Exporter exporter = new Exporter();
 
     // Keep app-owned dialogs in English. The external document picker uses the device locale.
     @Override protected void attachBaseContext(Context base) {
@@ -87,7 +90,7 @@ public final class MainActivity extends Activity {
                 return true;
             }
         });
-        web.addJavascriptInterface(new Exporter(), "Android");
+        web.addJavascriptInterface(exporter, "Android");
         web.loadUrl(HOME);
     }
 
@@ -100,11 +103,62 @@ public final class MainActivity extends Activity {
     // The WebView bridge runs on a worker thread. Stage bounded chunks in private
     // cache so a large project never crosses the bridge as one Base64 string.
     public final class Exporter {
+        @JavascriptInterface public void openLink(String kind) {
+            String path = "guide".equals(kind) ? "tree/main/DVK_Android" : "releases/latest";
+            Uri url = Uri.parse("https://github.com/Shaochen4real/DVK_GUI/" + path);
+            runOnUiThread(() -> {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, url)); }
+                catch (ActivityNotFoundException ex) { message("No browser is available."); }
+            });
+        }
+
         private File staging;
+        private ZipOutputStream zip;
+
+        @JavascriptInterface public synchronized void cancelZip() {
+            if (zip != null) {
+                try { zip.close(); } catch (IOException ignored) {}
+                zip = null;
+            }
+            if (staging != null) staging.delete();
+            staging = null;
+        }
+
+        @JavascriptInterface public synchronized boolean zipPart(String path, String data,
+                                                                  boolean first, boolean last) {
+            if (pending != null || path.startsWith("/") || path.contains("\\")
+                    || path.contains("../") || path.contains(":")) return false;
+            try {
+                if (zip == null) {
+                    staging = File.createTempFile("dvk-", ".export", getCacheDir());
+                    zip = new ZipOutputStream(new BufferedOutputStream(new FileOutputStream(staging)));
+                    zip.setLevel(1);
+                }
+                if (first) zip.putNextEntry(new ZipEntry(path));
+                zip.write(Base64.decode(data, Base64.DEFAULT));
+                if (last) zip.closeEntry();
+                return true;
+            } catch (IOException | RuntimeException ex) {
+                cancelZip();
+                return false;
+            }
+        }
+
+        @JavascriptInterface public synchronized boolean finishZip() {
+            if (zip == null) return false;
+            try {
+                zip.close();
+                zip = null;
+                return save("DVK Figures.zip", "application/zip", "", true);
+            } catch (IOException ex) {
+                cancelZip();
+                return false;
+            }
+        }
 
         @JavascriptInterface public synchronized boolean save(String name, String mime,
                                                                String data, boolean last) {
-            if (pending != null) return false;
+            if (pending != null || zip != null) return false;
             try {
                 if (staging == null) staging = File.createTempFile("dvk-", ".export", getCacheDir());
                 try (OutputStream out = new FileOutputStream(staging, true)) {
@@ -165,6 +219,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        exporter.cancelZip();
         if (picker != null) picker.onReceiveValue(null);
         ((ViewGroup) web.getParent()).removeView(web);
         web.destroy();

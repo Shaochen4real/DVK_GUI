@@ -12,6 +12,7 @@ node --test tests/*.test.js
 ..\.venv\Scripts\python -B tests/check_xlsx.py 'C:\Program Files\Google\Chrome\Application\chrome.exe'
 # Requires Playwright and Chromium. Set BROWSER_EXE to use Edge.
 node tests/ui.test.js
+node tests/batch.test.js
 ..\.venv\Scripts\python -B tests/compare_plots.py
 ..\.venv\Scripts\python -B tests/check_project.py
 python tests/verify_release.py

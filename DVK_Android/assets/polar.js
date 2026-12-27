@@ -101,7 +101,7 @@
         points.length ? "No defined Fisher mean." : "No directional data in this range.");
     const coords = points.map(p => project(p.x,p.y));
     const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 370" role="img" '+
-      'font-family="Arial, sans-serif" font-size="15" text-anchor="middle" fill="black">'+
+      'font-family="Arial, sans-serif" font-style="normal" font-size="15" text-anchor="middle" fill="black">'+
       '<title>'+title+'</title><desc>'+legend+'</desc><rect width="420" height="370" fill="white"/>'+
       '<text x="14" y="24" text-anchor="start" font-size="18" font-weight="bold">'+title+'</text>'+
       circle(154,36,1,"Down",5)+'<text x="186" y="41">Down</text>'+

@@ -41,9 +41,12 @@ def main():
                             text=True, stdout=subprocess.PIPE, check=True)
     actual = json.loads(result.stdout)
     compare(actual["fit"], dict(field=sample.B_reset, sigma=sample.B_resetsigma,
-            beta=sample.beta, frac=sample.frac, gapMax=sample.gap_max, f=sample.f,
+            R1mad_free=sample.R1mad_free, R2mad_free=sample.R2mad_free,
+            R1dang=sample.R1dang, R2dang=sample.R2dang, addk=sample.addk,
+            k_addk_ratio=sample.kbanc/sample.addk, beta=sample.beta, frac=sample.frac, gapMax=sample.gap_max, f=sample.f,
             g=sample.g, q=sample.q, scat=bool(sample.scat), fvds=sample.fvds,
             r1=dict(field=sample.specimen1.Banc_PCA), r2=dict(field=sample.specimen2.Banc_PCA)), "fit")
+    assert math.isclose(actual["fit"]["k_prime"], sample.k_prime, abs_tol=1e-8)
     windows = [asdict(w) for w in search_windows(sample)]
     compare(actual["windows"], windows, "search")
     print(f"Desktop parity passed for the example fit and all {len(windows)} ranked windows")

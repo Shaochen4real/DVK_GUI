@@ -41,7 +41,7 @@
     const series=["N","UP"].map((name,i) => rows.map(p => ({name,t:p.t,x:p.v[0],y:-p.v[i+1]})));
     const points=series.flat();
     const selected=p => p.t>=fit.lower && p.t<=fit.upper;
-    const parts=['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 370" role="img" font-family="sans-serif" font-size="15" fill="#111">',
+    const parts=['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 370" role="img" font-family="Arial, sans-serif" font-style="normal" font-size="15" fill="#111">',
       '<title>'+title+'</title><desc>'+legend+'</desc><rect width="420" height="370" fill="white"/>',
       '<text x="14" y="24" font-size="18" font-weight="bold">'+title+'</text>'];
     const finish=() => ({title,legend,points,svg:parts.join("")+"</svg>"});

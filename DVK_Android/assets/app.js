@@ -6,7 +6,7 @@
   const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
   const filters = ["query","minN","maxBeta","minFrac"];
   const key = "dvk.mobile.v1";
-  let data, fits, visible, windows = [];
+  let data, fits, visible, windows = [], candidates = [], outcomes = [];
   const current = () => data.samples[data.index];
   const interval = w => w.lower + "–" + w.upper;
   function notice(message="") {
@@ -40,6 +40,7 @@
     if (!ok) notice($("storage").textContent);
   }
   function persist() {
+    data.screen=readRules();
     data.filters = filters.map(id => $(id).value);
     try {
       if (!db) {
@@ -53,7 +54,7 @@
         const {ranges,index,filters,...dataset}=session;
         store.put(dataset,"dataset");
       }
-      store.put({ranges:session.ranges,index:session.index,filters:session.filters},"state");
+      store.put({ranges:session.ranges,index:session.index,filters:session.filters,screen:session.screen,styles:session.styles,zoom:session.zoom},"state");
       tx.oncomplete=()=>{
         stored=session;
         try { localStorage.removeItem(key); } catch (_) {}
@@ -75,6 +76,7 @@
     });
     data = {...next,ranges};
     filters.forEach((id,i) => { $(id).value = (next.filters || [])[i] || ""; });
+    restoreTools();
     $("sample").replaceChildren(...next.samples.map((s,i) => new Option(s.name,i)));
     $("source").textContent = next.demo ? "Example" : "Imported";
     $("startup").hidden = true;
@@ -186,10 +188,10 @@
     $("interval").textContent = interval(w) + " °C";
     $("low").value = w.lower;
     $("high").value = w.upper;
-    const stats = [["n",w.n],["β",w.beta],["FRAC",w.frac],["q",w.q],["f",w.f],["g",w.g],["Slope",w.slope],["GAP_MAX",w.gapMax]];
+    const stats = [["NRM MAD (°)",w.R1mad_free],["NRM DANG (°)",w.R1dang],["CoRM MAD (°)",w.R2mad_free],["CoRM DANG (°)",w.R2dang],["f_vds",w.fvds],["k′",w.k_prime],["HT slope",w.addk],["Slope ratio",w.k_addk_ratio],["n",w.n],["β",w.beta],["FRAC",w.frac],["q",w.q],["f",w.f],["g",w.g],["Slope",w.slope],["GAP_MAX",w.gapMax]];
     $("summary").innerHTML = w.error ? '<p class="error">'+esc(w.error)+'</p>' :
-      '<small>Paleointensity B<sub>RESET</sub> · ± 2σ</small><div class="field">'+fmt(w.field,5)+
-      ' <span>± '+fmt(finite(w.sigma) ? 2*w.sigma : null)+' µT</span></div><small>Lab field '+fmt(s.lab)+' µT · SCAT '+(w.scat == null ? "—" : w.scat ? "pass" : "fail")+
+      '<small>Paleointensity (μT) · ± 2σ</small><div class="field">'+fmt(w.field,5)+
+      ' <span>± '+fmt(finite(w.sigma) ? 2*w.sigma : null)+' µT</span></div><small>B<sub>Input</sub> (μT) '+fmt(s.lab)+' · SCAT '+(w.scat == null ? "—" : w.scat ? "pass" : "fail")+
       '</small><dl class="metrics">'+stats.map(([k,v]) => '<div><dt>'+k+'</dt><dd>'+fmt(v)+'</dd></div>').join("")+'</dl>';
     if (s.ignoredChecks) $("summary").insertAdjacentHTML("beforeend",'<p class="error">Excluded '+Number(s.ignoredChecks)+' check steps. The mobile app analyzes primary steps only.</p>');
     draw();
@@ -203,15 +205,20 @@
   }
   function batch() {
     const q = $("query").value.trim().toLowerCase();
-    const rules = [["minN","n",1],["maxBeta","beta",-1],["minFrac","frac",1]];
-    visible = fits.map((w,i)=>i).filter(i => data.samples[i].name.toLowerCase().includes(q) &&
-      rules.every(([id,k,sign]) => !$(id).value || (finite(fits[i][k]) && sign*fits[i][k] >= sign*Number($(id).value))));
+    const {rules,view}=readRules();
+    outcomes=fits.map((fit,i)=>{
+      const entry=record(i);
+      return rules.filter(([key,op,limit])=>!finite(entry[key]) || !compare[op](entry[key],limit))
+        .map(([key,op,limit])=>fields[key]+" "+fmt(entry[key])+" (requires "+op+" "+limit+")").join(" · ");
+    });
+    visible=fits.map((_,i)=>i).filter(i=>data.samples[i].name.toLowerCase().includes(q) &&
+      (view==="All" || (view==="Failed")===Boolean(outcomes[i])));
     $("matched").textContent = visible.length + " / " + fits.length + " shown";
     $("export").disabled = !visible.length;
-    table("results",["Specimen","Range (°C)","B (µT)","2σ (µT)","n","β","FRAC"],visible.map(i=>{
+    table("results",["Specimen","Range (°C)","B (µT)","2σ (µT)","n","β","FRAC","Outcome","Reason"],visible.map(i=>{
       const w=fits[i];
       return {active:i===data.index,cells:['<button data-index="'+i+'">'+esc(data.samples[i].name)+'</button>', interval(w),
-        w.error ? "Fit failed" : fmt(w.field),fmt(finite(w.sigma)?2*w.sigma:null),fmt(w.n),fmt(w.beta),fmt(w.frac)]};
+        w.error ? "Fit failed" : fmt(w.field),fmt(finite(w.sigma)?2*w.sigma:null),fmt(w.n),fmt(w.beta),fmt(w.frac),outcomes[i]?"Failed":"Passed",esc(outcomes[i])]};
     }));
   }
   filters.forEach(id => $(id).oninput = () => { batch(); persist(); });
@@ -225,28 +232,52 @@
     try {
       if (Engine.steps(current()).length > 150 &&
           !confirm("The rounds share more than 150 temperatures. DVK may be unresponsive during the search. Continue?")) return;
-      windows = Engine.search(current());
+      preview=null; candidates = Engine.search(current());
       showWindows();
       $("windows").focus();
       $("windows").scrollIntoView({block:"start"});
     } catch (e) { notice(e.message); }
   };
+  let preview=null;
+  function chooseRange(lower,upper,scroll) {
+    if(!$("previewRange").checked) return apply(lower,upper,scroll);
+    preview={lower,upper};
+    showWindows();
+  }
+  $("previewRange").onchange=()=>{preview=null;showWindows();};
+  $("commitRange").onclick=()=>{
+    if(!preview) return;
+    const {lower,upper}=preview; preview=null;
+    apply(lower,upper);
+  };
+  $("windowFilters").oninput=showWindows;
   function showWindows() {
+    windows=candidates.filter(w=>w.steps>=+$("stepsFilter").value && w.neighbors>=+$("neighborsFilter").value &&
+      (!$("betaFilter").value || (finite(w.beta) && w.beta<=+$("betaFilter").value)) &&
+      (!$("fracFilter").value || (finite(w.frac) && w.frac>=+$("fracFilter").value)));
     $("windows").hidden = false;
     $("found").textContent = windows.length + " valid ranges (at least 3 steps)";
     $("saveWindows").disabled = !windows.length;
-    const chosen = fits[data.index];
+    if(preview && !windows.some(w=>w.lower===preview.lower && w.upper===preview.upper)) preview=null;
+    const chosen = preview || fits[data.index];
+    $("commitRange").hidden=!preview;
     table("candidates",["Range (°C)","Max ΔB (µT)","Neighbors","B (µT)","1σ (µT)","n","β","FRAC"],windows.map((w,i)=>({
       active:w.lower===chosen.lower && w.upper===chosen.upper,
       cells:['<button data-index="'+i+'">'+interval(w)+'</button>',fmt(w.drift),w.neighbors,fmt(w.field),fmt(w.sigma),w.n,fmt(w.beta),fmt(w.frac)]
     })));
-    Heatmap.render(current(),windows,chosen,(lo,hi)=>apply(lo,hi,false),save);
+    Heatmap.render(current(),windows,chosen,(lo,hi)=>chooseRange(lo,hi,false),saveImage);
   }
   $("closeSearch").onclick = () => { $("windows").hidden = true; $("search").focus(); };
   $("candidates").onclick = e => {
     const w = windows[e.target.dataset.index];
-    if (w) apply(w.lower,w.upper);
+    if (w) chooseRange(w.lower,w.upper,true);
   };
+  async function saveImage(name,format,svg) {
+    try {
+      const mime={svg:"image/svg+xml",pdf:"application/pdf",png:"image/png",jpeg:"image/jpeg",tiff:"image/tiff"}[format];
+      save(name+"."+format,mime,await Exports.image(svg,format));
+    } catch(e) {notice(e.message);}
+  }
   function save(name,mime,content) {
     try {
       if (window.Android) {
@@ -268,19 +299,19 @@
       }
     } catch (e) { notice("Export failed. "+e.message); }
   }
-  function csv(name,rows) {
+  function csv(name,rows,sep=",") {
     function cell(v) {
       if (v == null) return "";
       if (typeof v === "string" && /^[\s]*[=+@-]/.test(v)) v="'"+v;
       return '"'+String(v).replace(/"/g,'""')+'"';
     }
-    save(name,"text/csv","\ufeff"+rows.map(row=>row.map(cell).join(",")).join("\r\n")+"\r\n");
+    save(name,sep===","?"text/csv":"text/tab-separated-values","\ufeff"+rows.map(row=>row.map(cell).join(sep)).join("\r\n")+"\r\n");
   }
   $("export").onclick = () => csv("DVK-results.csv",[
-    ["specimen","lab_uT","lower_C","upper_C","B_RESET_uT","2sigma_uT","n","beta","FRAC","q","f","g","SCAT","slope","GAP_MAX","ignored_checks","error","demo"],
+    ["specimen","lab_uT","lower_C","upper_C","B_RESET_uT","2sigma_uT","n","beta","FRAC","q","f","g","SCAT","slope","GAP_MAX","ignored_checks","error","demo","outcome","reason","rules"],
     ...visible.map(i=>{
       const s=data.samples[i],w=fits[i];
-      return [s.name,s.lab,w.lower,w.upper,w.field,finite(w.sigma)?2*w.sigma:null,w.n,w.beta,w.frac,w.q,w.f,w.g,w.scat,w.slope,w.gapMax,s.ignoredChecks,w.error,data.demo];
+      return [s.name,s.lab,w.lower,w.upper,w.field,finite(w.sigma)?2*w.sigma:null,w.n,w.beta,w.frac,w.q,w.f,w.g,w.scat,w.slope,w.gapMax,s.ignoredChecks,w.error,data.demo,outcomes[i]?"Failed":"Passed",outcomes[i],JSON.stringify(readRules().rules)];
     })
   ]);
   $("saveWindows").onclick = () => csv("DVK-ranges.csv",[
@@ -307,15 +338,317 @@
     ["r1-polar", "Round 1 equal-area", (s,w) => Polar.draw(s,w,1)],
     ["r2-polar", "Round 2 equal-area", (s,w) => Polar.draw(s,w,2)]
   ];
+  const plotKeys=Object.keys(Projects.styles);
+  const summary=(i)=>Exports.values(data.samples[i],fits[i]);
+  const fieldKeys=["specimen_name","lowerTemp","upperTemp","B_reset","B_resetsigma_2x","RESETlabB","n",
+    "R1mad_free","R1dang","R2mad_free","R2dang","beta","frac","q","f","g","gap_max","scat"];
+  const extraFields={fvds:"f_vds",k_prime:"k′",kbanc:"Slope",addk:"HT slope",k_addk_ratio:"Slope/HT slope"};
+  const fields=Object.assign(Object.fromEntries(fieldKeys.map((k,i)=>[k,Exports.headings[i]])),extraFields);
+  delete fields.specimen_name;
+  delete fields.RESETlabB;
+  function record(i) {
+    const w=fits[i];
+    return {...w,...Object.fromEntries(summary(i).map((v,j)=>[fieldKeys[j],v])),kbanc:w.slope,
+      scat:w.scat==null?null:Number(w.scat)};
+  }
+  const compare={">=":(x,y)=>x>=y,"<=":(x,y)=>x<=y,">":(x,y)=>x>y,"<":(x,y)=>x<y,"=":(x,y)=>x===y,"!=":(x,y)=>x!==y};
+  const primary=[["n",">="],["beta","<="],["frac",">="]];
+  function addRule([field="n",op=">=",val=""] = []) {
+    const row=document.createElement("div");
+    row.className="rule";
+    row.innerHTML='<select aria-label="Field"></select><select aria-label="Comparison"></select><input type="number" step="any" aria-label="Threshold"><button aria-label="Remove rule">×</button>';
+    const [key,test,value,remove]=row.children;
+    for(const [k,name] of Object.entries(fields)) key.add(new Option(name,k));
+    for(const k of Object.keys(compare)) test.add(new Option(k,k));
+    key.value=field; test.value=op; value.value=val;
+    remove.onclick=()=>{row.remove();batch();persist();};
+    $("rules").appendChild(row);
+  }
+  function readRules() {
+    const rules=[];
+    primary.forEach(([field,op],i)=>{
+      const v=$(filters[i+1]).value;
+      if(v!=="") rules.push([field,op,+v]);
+    });
+    for(const row of $("rules").children) {
+      const [field,op,val]=row.children;
+      if(val.value!=="") rules.push([field.value,op.value,+val.value]);
+    }
+    return {name:$("query").value,rules,view:$("ruleView").value};
+  }
+  function restoreTools() {
+    const stored=data.projectState || {};
+    data.styles=data.styles || stored.styles || JSON.parse(JSON.stringify(Projects.styles));
+    data.zoom=data.zoom || stored.zoom || .4;
+    $("rules").replaceChildren();
+    const screen=data.screen || stored.filters || {};
+    $("ruleView").value=screen.view || "Passed";
+    const seen=new Set();
+    for(const rule of screen.rules || []) {
+      const [key,op]=rule;
+      const j=primary.findIndex(([k,o])=>k===key && o===op);
+      if(j>=0 && !seen.has(j)) seen.add(j);
+      else if(Object.prototype.hasOwnProperty.call(fields,key) && Object.prototype.hasOwnProperty.call(compare,op)) addRule(rule);
+    }
+    $("chartPanel").style.setProperty("--plot-size",data.zoom*250+"%");
+  }
+  $("rules").oninput=$("ruleView").onchange=()=>{batch();persist();};
+  $("addRule").onclick=()=>addRule();
+  function applyMany(ranges) {
+    let count=0;
+    const failed=[];
+    const indices=new Map(data.samples.map((s,i)=>[s.name,i]));
+    for(const [name,lo,hi] of ranges) {
+      const i=indices.get(name);
+      try {
+        if(i==null) throw Error("Unknown specimen");
+        const steps=Engine.steps(data.samples[i]);
+        if(!steps.includes(lo)||!steps.includes(hi)) throw Error("Missing temperature step");
+        fits[i]=Engine.fit(data.samples[i],lo,hi);
+        data.ranges[i]=[lo,hi];
+        count++;
+      } catch(e) { failed.push(name+" — "+e.message); }
+    }
+    render();
+    notice("Applied "+count+" of "+ranges.length+" ranges. "+(failed.length?"Skipped: "+failed.join(" · "):""));
+  }
+  $("applyAll").onclick=()=>{
+    const lo=+$("low").value,hi=+$("high").value;
+    if(!(lo<hi)) return notice("Select an increasing temperature interval.");
+    if(confirm("Apply "+lo+"–"+hi+" °C to all "+data.samples.length+" specimens? This replaces compatible individual ranges."))
+      applyMany(data.samples.map(s=>[s.name,lo,hi]));
+  };
+  $("tempFile").onchange=async e=>{
+    const file=e.target.files[0]; e.target.value="";
+    if(!file) return;
+    try {
+      const [header,...rows]=await DVKInput.table(file);
+      const cols=["specimen","lower temperature","upper temperature"].map(k=>header.indexOf(k));
+      if(cols.includes(-1)) throw Error("Expected specimen, lower temperature and upper temperature.");
+      const number=v=>v!=null && String(v).trim()!==""?Number(v):NaN;
+      applyMany(rows.map(r=>[String(r[cols[0]]),number(r[cols[1]]),number(r[cols[2]])]));
+    } catch(e) {notice(e.message);}
+  };
+  $("viewSource").onclick=async()=>{
+    try {
+      const source=data.sources && data.sources[$("sourceList").value];
+      if(!source) return notice("No separate file is available for this table.");
+      const bytes=Uint8Array.from(atob(source.base64),c=>c.charCodeAt(0));
+      const [headers,...rows]=await DVKInput.table(new File([bytes],source.name));
+      let page=0;
+      function showPage() {
+        table("raw",headers.map(esc),rows.slice(page*100,page*100+100).map(r=>({cells:r.map(esc)})));
+        $("pageCount").textContent=(page+1)+" / "+Math.ceil(rows.length/100);
+        $("pageBack").disabled=!page;
+        $("pageNext").disabled=page*100+100>=rows.length;
+        $("raw").scrollTop=0;
+      }
+      $("viewTitle").textContent=source.name;
+      $("pageBack").onclick=()=>{page--;showPage();};
+      $("pageNext").onclick=()=>{page++;showPage();};
+      $("closeView").onclick=()=>{$("viewer").close();$("raw").replaceChildren();};
+      showPage(); $("viewer").showModal();
+    } catch(e) {notice(e.message);}
+  };
+  function saveTable(name,rows) {
+    const format=$("tableFormat").value;
+    if(format==="XLSX") save(name+".xlsx","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",Exports.workbook(rows));
+    else csv(name+(format==="CSV"?".csv":".txt"),rows,format==="CSV"?",":"\t");
+  }
+  $("tempExport").onclick=()=>saveTable("DVK Temperatures",[["specimen","lower temperature","upper temperature"],
+    ...data.samples.map((s,i)=>[s.name,fits[i].lower,fits[i].upper])]);
+  $("dataExport").onclick=()=>saveTable("DVK Results",[[...Exports.headings,...Object.values(extraFields),"Fit error"],
+    ...fits.map((w,i)=>[...summary(i),w.fvds,w.k_prime,w.slope,w.addk,w.k_addk_ratio,w.error])]);
+
+  function choices(title,values) {
+    const host=document.createElement("div");
+    host.innerHTML='<div class="row spread"><strong></strong><div><button>All</button> <button>None</button></div></div><div class="checks"></div>';
+    host.querySelector("strong").textContent=title;
+    const boxes=values.map((value,i)=>{
+      const label=document.createElement("label"),box=document.createElement("input");
+      box.type="checkbox"; box.checked=true; box.value=i;
+      label.append(box,document.createTextNode(value));
+      host.lastChild.appendChild(label);
+      return box;
+    });
+    host.querySelectorAll("button").forEach((b,i)=>b.onclick=()=>{
+      boxes.forEach(box=>box.checked=!i);host.dispatchEvent(new Event("change",{bubbles:true}));
+    });
+    $("choices").appendChild(host);
+    return ()=>boxes.filter(b=>b.checked).map(b=>+b.value);
+  }
+  let canceled=false,busy=false;
+  const dialog=$("exportDialog");
+  $("figures").onclick=()=>{
+    $("choices").replaceChildren();
+    const selected=choices("Specimens",data.samples.map(s=>s.name));
+    const panels=choices("Figures",plots.map(p=>p[1]));
+    $("imageFormat").value="PNG";
+    $("choices").onchange=()=>{
+      const n=selected().length*panels().length;
+      $("fileCount").textContent=n+" figure"+(n===1?"":"s")+" + Excel summary";
+      $("saveFigures").disabled=n===0;
+    };
+    $("choices").onchange();
+    $("saveFigures").onclick=()=>runExport(selected(),panels(),$("imageFormat").value.toLowerCase());
+    dialog.showModal();
+  };
+  $("cancelExport").onclick=()=>{if(busy) canceled=true;else dialog.close();};
+  dialog.oncancel=e=>{if(busy){e.preventDefault();canceled=true;}};
+  async function runExport(indices,panels,format) {
+    const archive=Exports.archive(save);
+    canceled=false; busy=true;
+    const rows=[[...Exports.headings,...panels.map(j=>plots[j][1])]];
+    const stems=Exports.stems(indices.map(i=>data.samples[i].name));
+    const controls=dialog.querySelectorAll("button:not(#cancelExport),input,select");
+    controls.forEach(c=>c.disabled=true);
+    let count=0;
+    try {
+      for(const [k,i] of indices.entries()) {
+        const s=data.samples[i],fit=fits[i],row=summary(i),stem=stems[k];
+        for(const j of panels) {
+          $("fileCount").textContent=(++count)+" / "+(indices.length*panels.length)+" · "+s.name;
+          await new Promise(resolve=>setTimeout(resolve,0));
+          if(canceled) return;
+          const path=(panels.length>1?stem+"/":"")+stem+"_"+plotKeys[j]+"."+format;
+          const {svg}=styledPlot(s,fit,j);
+          archive.add(path,await Exports.image(svg,format));
+          row.push({path});
+        }
+        rows.push(row);
+      }
+      if(canceled) return;
+      archive.add("Specimen Summary.xlsx",Exports.workbook(rows));
+      archive.finish();
+      dialog.close();
+    } catch(e) {
+      canceled=true;
+      $("fileCount").textContent="Export failed. "+e.message;
+    } finally {
+      if(canceled) archive.cancel();
+      if(canceled && !$("fileCount").textContent.startsWith("Export failed")) dialog.close();
+      controls.forEach(c=>c.disabled=false);
+      busy=false;
+    }
+  }
+  $("guide").onclick=()=>openLink("guide");
+  $("updates").onclick=()=>openLink("updates");
+  function openLink(kind) {
+    if(window.Android && Android.openLink) Android.openLink(kind);
+    else window.open("https://github.com/Shaochen4real/DVK_GUI/"+(kind==="guide"?"tree/main/DVK_Android":"releases/latest"),"_blank","noopener");
+  }
+
+
+  const dash={"-":"","--":"7 4",":":"2 3","-.":"7 3 2 3"};
+  const markers={o:"Circle",s:"Square","^":"Triangle",D:"Diamond",v:"Inverted triangle","+":"Plus",x:"Cross","*":"Star"};
+  function styleFields(styles,zoom) {
+    $("zoom").value=zoom;
+    $("styleFields").replaceChildren();
+    plotKeys.forEach((key,index)=>{
+      const group=document.createElement("details");
+      group.innerHTML="<summary>"+plots[index][1]+"</summary>";
+      const grid=document.createElement("div"); grid.className="pair";
+      for(const [k,def] of Object.entries(Projects.styles[key])) {
+        if(k==="araiunit") continue;
+        const label=document.createElement("label");
+        label.textContent=k.replace(/^pca/,"Fit ").replace(/^IZZI/,"").replace(/^ZI/,"Selected ")
+          .replace(/^(R[12])/,"$1 ").replace("marksize","Marker size").replace("markersize","Marker size")
+          .replace("linewidth","Line width").replace("linestyle","Line style").replace("alpha","Opacity");
+        const choices=k.endsWith("marker")?markers:k.endsWith("linestyle")?{"-":"Solid","--":"Dashed",":":"Dotted","-.":"Dash-dot"}:null;
+        const el=document.createElement(choices?"select":"input");
+        el.dataset.plot=key;el.dataset.key=k;
+        if(choices) for(const [id,text] of Object.entries(choices)) el.add(new Option(text,id));
+        else if(typeof def==="number") {
+          el.type="number";el.step="any";el.min="0";el.max=k==="pcaalpha"?"1":"50";el.required=true;
+        } else el.type="color";
+        el.value=styles[key]?.[k]??def;
+        if(choices && !el.value) el.value=def;
+        label.appendChild(el); grid.appendChild(label);
+      }
+      group.appendChild(grid);
+      $("styleFields").appendChild(group);
+    });
+  }
+  $("styleOpen").onclick=()=>{styleFields(data.styles,data.zoom);$("styleDialog").showModal();};
+  $("cancelStyle").onclick=()=>$("styleDialog").close();
+  $("resetStyle").onclick=()=>styleFields(Projects.styles,.4);
+  $("saveStyle").onclick=()=>{
+    const updated=JSON.parse(JSON.stringify(data.styles));
+    for(const el of $("styleFields").querySelectorAll("[data-key]")) {
+      if(!el.checkValidity()) {el.closest("details").open=true;el.reportValidity();return;}
+      updated[el.dataset.plot][el.dataset.key]=el.type==="number"?+el.value:el.value;
+    }
+    data.styles=updated; data.zoom=+$("zoom").value;
+    $("chartPanel").style.setProperty("--plot-size",data.zoom*250+"%");
+    $("styleDialog").close(); render();
+  };
+  function styledPlot(s,w,index) {
+    const plot=plots[index][2](s,w),key=plotKeys[index],defs=Projects.styles[key];
+    const settings={...defs,...data.styles[key]};
+    const doc=new DOMParser().parseFromString(plot.svg,"image/svg+xml");
+    const root=doc.documentElement;
+    if(root.localName!=="svg") throw Error("Could not render "+plots[index][1]);
+    const num=k=>finite(settings[k])?Math.max(0,Math.min(50,settings[k])):defs[k];
+    const color=k=>/^#[a-f\d]{6}$/i.test(settings[k])?settings[k]:defs[k];
+    function stroke(el,k,width) {
+      const pattern=dash[settings[k]];
+      if(pattern) el.setAttribute("stroke-dasharray",pattern);
+      else el.removeAttribute("stroke-dasharray");
+      if(width!=null) el.setAttribute("stroke-width",width);
+    }
+    const paths=root.querySelectorAll("polyline");
+    if(index===0) {
+      paths.forEach(p=>{
+        if(p.hasAttribute("clip-path")) {
+          stroke(p,"pcalinestyle",num("pcalinewidth"));
+          p.setAttribute("stroke",color("pcacolor"));
+          p.setAttribute("opacity",num("pcaalpha"));
+        } else stroke(p,"linestyle");
+      });
+    } else if(index===1) paths.forEach((p,j)=>stroke(p,"R"+(j+1)+"linestyle",num("R"+(j+1)+"linewidth")));
+    else if(index<4) root.querySelectorAll('path[stroke="#111"]').forEach(p=>{
+      if(p.getAttribute("d").split("L").length>2) stroke(p,"linestyle",num("linewidth"));
+    });
+    else paths.forEach(p=>p.setAttribute("stroke-width",num("linewidth")));
+    const circles=Array.from(root.querySelectorAll("circle"));
+    circles.forEach((p,j)=>{
+      if(+p.getAttribute("r")>10) return;
+      let marker="o",r;
+      if(index<2) {
+        const round=index===0?"":(j<plot.points.length/2||j===plot.points.length?"R1":"R2");
+        const k=round||"IZZI";
+        marker=settings[k+"marker"];
+        r=num(round+"marksize")*.62;
+        if(p.getAttribute("fill")!=="white") p.setAttribute("fill",color((round||"ZI")+"color"));
+      } else r=num("markersize")*(index<4?(p.getAttribute("fill")==="none"?.67:.57):.925);
+      p.setAttribute("r",r);
+      if(marker==="o" || !Object.prototype.hasOwnProperty.call(markers,marker)) return;
+      const shape=doc.createElementNS(root.namespaceURI,"path");
+      const path={s:"M-1 -1H1V1H-1Z",D:"M0 -1.3L1 0L0 1.3L-1 0Z","^":"M0 -1.2L1 1H-1Z",v:"M0 1.2L1 -1H-1Z",
+        "+":"M-1 0H1M0 -1V1",x:"M-1 -1L1 1M1 -1L-1 1","*":"M0 -1.3L.3 -.4L1.2 -.4L.5 .2L.8 1.1L0 .55L-.8 1.1L-.5 .2L-1.2 -.4L-.3 -.4Z"};
+      shape.setAttribute("d",path[marker]);
+      shape.setAttribute("transform","translate("+p.getAttribute("cx")+" "+p.getAttribute("cy")+") scale("+r+")");
+      shape.setAttribute("fill",p.getAttribute("fill"));
+      shape.setAttribute("stroke",["x","+"].includes(marker) && p.getAttribute("fill")!=="white"?p.getAttribute("fill"):"black");
+      shape.setAttribute("vector-effect","non-scaling-stroke");
+      p.replaceWith(shape);
+    });
+    if(index===0 && color("ZIcolor").toLowerCase()!=="#00ff00") plot.legend=plot.legend.replace("Green marks","Filled symbols mark");
+    if(index===1) plot.legend="Filled symbols show the selected temperatures. The legend identifies each round.";
+    plot.svg=new XMLSerializer().serializeToString(root);
+    return plot;
+  }
+
+
   function draw() {
     const s=current(), w=fits[data.index], panel=$("chartPanel");
-    const cards=plots.map(([id,label,renderPlot])=>{
+    const cards=plots.map(([id,label],index)=>{
       const card=document.createElement("section");
       card.id="plot-"+id;
       card.setAttribute("aria-labelledby",card.id+"-title");
       card.innerHTML='<h2 class="sr-only" id="'+card.id+'-title">'+label+'</h2>';
       try {
-        const {svg,title,legend,points}=renderPlot(s,w);
+        const {svg,title,legend,points}=styledPlot(s,w,index);
         if (!svg) throw Error("No plot is available for this specimen.");
         const img=document.createElement("img");
         img.alt=title || label;
@@ -328,7 +661,7 @@
         card.appendChild(description);
         card.insertAdjacentHTML("beforeend",
           '<div class="actions"><button class="expand" aria-pressed="false">Enlarge</button>'+
-          '<button class="savePlot">Export SVG</button></div>'+
+          '<select class="oneFormat" aria-label="Image format"><option>SVG</option><option>PNG</option><option>PDF</option><option>TIFF</option><option>JPEG</option></select><button class="savePlot">Export</button></div>'+
           '<details><summary>View plotted values</summary><div class="scroll" id="points-'+id+'"></div></details>');
         const expand=card.querySelector(".expand");
         expand.onclick=()=>{
@@ -338,8 +671,8 @@
           card.scrollIntoView({block:"start"});
         };
         const button=card.querySelector(".savePlot");
-        button.setAttribute("aria-label","Export "+label+" as SVG");
-        button.onclick=()=>save("DVK-"+id+".svg","image/svg+xml",svg);
+        button.setAttribute("aria-label","Export "+label);
+        button.onclick=()=>saveImage("DVK-"+id,card.querySelector(".oneFormat").value.toLowerCase(),svg);
         const details=card.querySelector("details");
         details.querySelector("summary").setAttribute("aria-label","View plotted values for "+label);
         details.ontoggle=()=>{

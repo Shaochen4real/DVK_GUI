@@ -25,7 +25,7 @@
     const points=series.flatMap(s=>s.points);
     const xmax=Math.max(mt?0:end.x,...points.map(p=>p.x)), ymax=Math.max(...points.map(p=>p.y));
     const xe=mt?0:exponent(xmax),ye=exponent(ymax);
-    const xlabel=mt?"Temperature(°C)":"CoRM unblock "+unit(xe);
+    const xlabel=mt?"Temperature (°C)":"CoRM unblock "+unit(xe);
     const ylabel=(mt?"Magnetization ":"NRM remaining ")+unit(ye);
     const legend=mt?"Blue marks NRM remaining and red marks CoRM remaining in the selected range.":
       "Green marks the selected range. The dashed line shows the fit when available. Numbers indicate temperature in °C.";
@@ -37,7 +37,7 @@
     const circle=(cx,cy,color,label,r=4.6)=>'<circle cx="'+cx+'" cy="'+cy+'" r="'+r+
       '" fill="'+color+'" stroke="black" stroke-width="1.2"><title>'+label+'</title></circle>';
     let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 370" role="img" aria-label="'+title+
-      '" font-family="sans-serif" font-size="14" fill="black"><title>'+title+'</title><desc>'+legend+
+      '" font-family="Arial, sans-serif" font-style="normal" font-size="14" fill="black"><title>'+title+'</title><desc>'+legend+
       '</desc><rect width="420" height="370" fill="white"/><text x="14" y="24" text-anchor="start" font-size="18" font-weight="bold">'+title+'</text>'+
       '<rect x="67" y="42" width="333" height="270" stroke="black" fill="none"/>';
     function ticks(horizontal,max,e) {

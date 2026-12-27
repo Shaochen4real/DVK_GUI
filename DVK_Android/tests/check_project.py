@@ -46,7 +46,8 @@ def main():
             assert.deepEqual(data.filters,['S','4','0.15','0.3']);
             assert.equal(data.index,1);
             assert.deepEqual(data.ranges,[[100,400],[0,500]]);
-            assert.ok(data.warnings.length);
+            assert.deepEqual(data.warnings,[]);
+            assert.deepEqual(data.projectState.filters.rules.at(-1),["scat","=",1]);
             data.index=0; data.ranges[1]=[100,400]; data.filters[1]='5';
             fs.writeFileSync(process.argv[2],await projects.encode(JSON.parse(JSON.stringify(data))));
         """,desktop,final)

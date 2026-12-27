@@ -93,3 +93,23 @@ footer{text-align:center}
 .specimen-nav { display:grid; grid-template-columns:48px minmax(0,1fr) 48px; gap:8px; align-items:center; }
 .specimen-nav select { min-width:0; margin:0; }
 .specimen-nav button { min-height:48px; padding:0; font-size:24px; }
+
+dialog {width:min(94vw,600px);max-height:88vh;max-height:88dvh;overflow:auto;border:1px solid var(--line);border-radius:16px;padding:16px;color:inherit}
+dialog::backdrop{background:rgba(10,32,46,.55)}
+.tools{background:white;padding:12px;margin-bottom:12px;border:1px solid var(--line);border-radius:14px}
+.tools label,dialog label{display:block;margin:8px 0}
+.checks{max-height:25vh;overflow:auto;margin-bottom:10px}
+.checks label{display:flex;gap:10px;align-items:center;min-height:42px;margin:0;overflow-wrap:anywhere}
+.checks input{width:21px;min-height:21px;height:21px;flex:none;accent-color:var(--teal)}
+.rule{display:grid;grid-template-columns:2fr 1.2fr 1.4fr auto;gap:4px;align-items:center;margin-bottom:8px}
+.rule>*{padding:5px;width:100%}
+#raw{max-height:60vh}
+#styleFields details{margin:10px 0}
+#styleFields input[type=color]{width:100%;padding:4px}
+#chartPanel img{width:var(--plot-size,100%);max-width:none}
+#chartPanel section{overflow:auto}
+#chartPanel .expanded img{width:max(100%,var(--plot-size,100%))}
+
+.oneFormat{width:auto;max-width:100%;font-size:14px}
+#previewRange{width:18px;height:18px;min-height:18px;vertical-align:middle;accent-color:var(--teal)}
+.tools .pair{margin-top:10px;grid-template-columns:1fr}

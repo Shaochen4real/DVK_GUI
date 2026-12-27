@@ -81,13 +81,109 @@
       fvds: total ? round(span / total, 3) : null});
   }
 
+  // Jacobi diagonalization of a symmetric 3 x 3 scatter matrix. The largest
+  // eigenvector gives the free PCA direction, the smallest initializes Taubin.
+  const dot=(a,b)=>sum(a.map((v,i)=>v*b[i]));
+  function axes(rows) {
+    const V=[[1,0,0],[0,1,0],[0,0,1]];
+    const A=V.map((_,i)=>V.map((_,j)=>sum(rows.map(p=>p[i]*p[j]))));
+    for(let n=0;n<40;n++) {
+      const [i,j]=[[0,1],[0,2],[1,2]].sort(([a,b],[c,d])=>Math.abs(A[c][d])-Math.abs(A[a][b]))[0];
+      if(Math.abs(A[i][j])<=Number.EPSILON*Math.max(...A.map((r,k)=>Math.abs(r[k])))) break;
+      const theta=Math.atan2(2*A[i][j],A[i][i]-A[j][j])/2,c=Math.cos(theta),s=Math.sin(theta);
+      function rotate(r) { [r[i],r[j]]=[c*r[i]+s*r[j],-s*r[i]+c*r[j]]; }
+      A.forEach(rotate); V.forEach(rotate);
+      for(let k=0;k<3;k++) [A[i][k],A[j][k]]=[c*A[i][k]+s*A[j][k],-s*A[i][k]+c*A[j][k]];
+    }
+    return A.map((row,i)=>({value:Math.max(0,row[i]),v:V.map(r=>r[i])})).sort((a,b)=>b.value-a.value);
+  }
+  const center=rows=>rows[0].map((_,i)=>sum(rows.map(p=>p[i]))/rows.length);
+  function direction(rows) {
+    if(rows.length<3 || rows.some(p=>!p.v || !p.v.every(finite))) return {};
+    const vectors=rows.map(p=>p.v),mean=center(vectors);
+    const [a,b,c]=axes(vectors.map(p=>p.map((x,i)=>x-mean[i])));
+    if(!a.value) return {};
+    const ref=vectors[0].map((x,i)=>x-vectors[vectors.length-1][i]);
+    const cos=(dot(a.v,ref)<0?-1:1)*dot(a.v,mean)/Math.hypot(...mean);
+    return {mad:Math.atan(Math.sqrt((b.value+c.value)/a.value))*180/Math.PI,
+      dang:finite(cos)?Math.acos(Math.max(-1,Math.min(1,cos)))*180/Math.PI:null};
+  }
+  // Match spdipr.AraiCurvature: normalized Taubin initialization and
+  // damped least squares in (A,F,theta) coordinates.
+  function curvature(rows) {
+    if(rows.length<4) return null;
+    const mx=Math.max(...rows.map(p=>p.x)),my=Math.max(...rows.map(p=>p.y));
+    if(!mx || !my) return null;
+    const points=rows.map(p=>[p.x/mx,p.y/my]),[cx,cy]=center(points);
+    const xy=points.map(([x,y])=>[x-cx,y-cy]);
+    const z=sum(xy.map(p=>dot(p,p)))/rows.length;
+    if(!z) return null;
+    const [u,v,w]=axes(xy.map(p=>[(dot(p,p)-z)/(2*Math.sqrt(z)),...p]))[2].v;
+    if(Math.abs(u)<1e-14) return null;
+    const a=cx-v*Math.sqrt(z)/u,b=cy-w*Math.sqrt(z)/u,r=Math.sqrt(z)/Math.abs(u);
+    let A=1/(2*r),F=(a*a+b*b-r*r)*A,T=Math.atan2(-b,-a),lambda=.01;
+    let variance=sum(points.map(([x,y])=>(Math.hypot(x-a,y-b)-r)**2)),shift=0;
+    for(let k=0;k<50;k++) {
+      const D=Math.sqrt(1+4*A*F),c=Math.cos(T),s=Math.sin(T);
+      const H=[[0,0,0],[0,0,0],[0,0,0]],B=[0,0,0];
+      for(const [x0,y] of points) {
+        const x=x0+shift,Z=x*x+y*y,U=x*c+y*s,V=-x*s+y*c;
+        const t=A*Z+D*U+F,Q=Math.sqrt(4*A*t+1),G=2*t/(Q+1),f=2/(Q+1)*(1-A*G/Q);
+        const g=[f*(Z+2*F*U/D)-G*G/Q,f*(2*A*U/D+1),f*D*V];
+        for(let i=0;i<3;i++) {
+          B[i]+=G*g[i];
+          for(let j=0;j<3;j++) H[i][j]+=g[i]*g[j];
+        }
+      }
+      let accepted=false;
+      for(let iter=1;iter<20;iter++) {
+        const h=Math.sqrt(H[0][0]+lambda),i=H[0][1]/h,j=H[0][2]/h,
+          l=Math.sqrt(H[1][1]+lambda-i*i),m=(H[1][2]-i*j)/l,n=Math.sqrt(H[2][2]+lambda-j*j-m*m);
+        const p=B[0]/h,q=(B[1]-p*i)/l,dt=(B[2]-p*j-q*m)/(n*n),df=(q-m*dt)/l,da=(p-i*df-j*dt)/h;
+        const aa=A-da,ff=F-df,tt=T-dt,dd=Math.sqrt(1+4*aa*ff);
+        if(!(dd>=.001)) {
+          if(lambda>1) {
+            const x=-D*c/(2*A)+1,y=-D*s/(2*A);
+            shift++; F=(x*x+y*y-1/(4*A*A))*A; T=Math.atan2(-y,-x); accepted=true; break;
+          }
+          lambda*=10;continue;
+        }
+        const loss=sum(points.map(([x0,y])=>{
+          const x=x0+shift,t=aa*(x*x+y*y)+dd*(x*Math.cos(tt)+y*Math.sin(tt))+ff;
+          return (2*t/(Math.sqrt(4*aa*t+1)+1))**2;
+        }));
+        if(loss<=variance) {
+          const progress=(Math.abs(dd*Math.cos(tt)/aa-D*c/A)+Math.abs(dd*Math.sin(tt)/aa-D*s/A)+
+            Math.abs(1/Math.abs(aa)-1/Math.abs(A)))/(1/Math.abs(aa)+1/Math.abs(A));
+          A=aa;F=ff;T=tt;variance=loss;lambda*=.04;accepted=true;
+          if(progress<1e-6) k=50;
+          break;
+        }
+        lambda*=10;
+      }
+      if(!accepted) break;
+    }
+    const scale=-Math.sqrt(1+4*A*F)/(2*A);
+    if(!finite(scale)) return null;
+    return (scale*Math.cos(T)-shift<=cx && scale*Math.sin(T)<=cy?-2:2)*Math.abs(A);
+  }
+
+
   function fit(sample, lower, upper) {
     const points = paired(sample);
     const temps = points.map(p => p.t);
     if (lower === undefined) lower = Math.min(...temps);
     if (upper === undefined) upper = Math.max(...temps);
     const result = regression(points, sample.r1, sample.lab, lower, upper);
+    const active=p=>p.t>=lower && p.t<=upper;
+    result.k_prime=curvature(points.filter(active));
+    const last=points[points.length-1],start=sample.r2.find(p=>p.t===points[0].t);
+    result.addk=last.x===start.y?null:last.y/(last.x-start.y);
+    result.k_addk_ratio=result.addk?result.slope/result.addk:null;
     for (const key of ["r1", "r2"]) {
+      const d=direction(sample[key].filter(active));
+      result[key.toUpperCase()+"mad_free"]=d.mad;
+      result[key.toUpperCase()+"dang"]=d.dang;
       const rows = sample[key];
       try { result[key] = regression(rows, rows, sample[key + "Lab"] || sample.lab, lower, upper); }
       catch (err) { result[key] = null; } // Independent round fits can be undefined.
