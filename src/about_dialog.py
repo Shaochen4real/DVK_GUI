@@ -143,11 +143,13 @@ class AboutDialog(QDialog):
             ("Load measurements", "Choose File → Read Data. Select both rounds and the "
              "laboratory field file, then click Process Data. Use Ctrl+O to reopen a project."),
             ("Choose a fit", "Select a specimen and set the lower and upper temperatures. "
-             "Use Analysis → Temperature Search and Stability Map to compare intervals."),
+             "Use Apply to all specimens to share the interval, or Analysis → Temperature "
+             "Search and Stability Map to compare intervals."),
             ("Review the batch", "Use Analysis → Batch Filter to check the current fits "
              "against your criteria. Export visible rows to keep the filtered results."),
             ("Save and export", "Press Ctrl+S to save a portable .dvk project. Use Export Data "
-             "for all results or temperature ranges. Each plot has its own Export button."),
+             "for results and temperature ranges. Choose Export Data → Export Figures "
+             "to save selected panels for multiple specimens."),
         ):
             layout.addWidget(_text(f"<b>{title}</b><br>{instructions}"))
         layout.addStretch()

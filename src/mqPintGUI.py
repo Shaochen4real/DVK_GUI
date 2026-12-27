@@ -6,7 +6,7 @@ here add plot coordinates, drawing methods and lazy standalone figure caches.
 
 import numpy as np
 import ultraplot as upt
-from matplotlib import ticker
+from matplotlib import font_manager, ticker
 from matplotlib.pyplot import MultipleLocator
 import matplotlib.pyplot as plt
 
@@ -25,6 +25,22 @@ drc = model.drc
 
 upt.rc.cycle='tab10'
 upt.rc['figure.facecolor']='white'
+# Use the same installed face for regular text, math labels and exponents.
+_available_fonts = {font.name for font in font_manager.fontManager.ttflist}
+_plot_font = next(name for name in ('Arial', 'Liberation Sans', 'DejaVu Sans')
+                  if name in _available_fonts)
+plt.rcParams.update({
+    'font.family': _plot_font,
+    'font.style': 'normal',
+    'mathtext.fontset': 'custom',
+    'mathtext.rm': _plot_font,
+    'mathtext.sf': _plot_font,
+    'mathtext.it': _plot_font + ':italic',
+    'mathtext.bf': _plot_font + ':bold',
+    'mathtext.cal': _plot_font,
+    'mathtext.default': 'regular',
+    'pdf.fonttype': 42,
+})
 MAGNETIZATION_UNIT='Am^2'
 
 DEFAULT_FIGSIZE=None
@@ -313,14 +329,10 @@ class Specimen(model.Specimen):
             ax.xaxis.set_major_formatter(precision_formatter(ax,'x',max_exp))
             ax.yaxis.set_major_formatter(precision_formatter(ax,'y',max_exp))
 
-            xlabeltext=r'$\mathrm{E\;(\times 10^{' + str(max_exp) + r'} ' + Iunit.strip('$') + r')}$'
-            ylabeltext=r'N ● UP ○ ($\times 10^{' + str(max_exp) + r'} ' + Iunit.strip('$') + r'$)'
-        else:
-            xlabeltext=r'$\mathrm{E\;(' + Iunit.strip('$') + r')}$'
-            ylabeltext=r'N ● UP ○ ($' + Iunit.strip('$') + r'$)'
-
-        ax.text(0,yvisrange[1]+tick_step*0.15,ylabeltext,fontname='DejaVu Sans',ha='center',va='bottom',fontsize=14,clip_on=False)#fontsize=6,
-        ax.text(xvisrange[1]+tick_step*0.3,-tick_step*0.15,xlabeltext,fontname='DejaVu Sans',va='center',fontsize=14,rotation=270,clip_on=False)#fontsize=6,
+        scale = r'\times 10^{%d}\,' % max_exp if abs(max_exp) >= 2 else ''
+        unit = r'($%s\mathrm{%s}$)' % (scale, Iunit.strip('$'))
+        ax.text(0,yvisrange[1]+tick_step*0.15,'N ● UP ○ ' + unit,ha='center',va='bottom',fontsize=14,clip_on=False)
+        ax.text(xvisrange[1]+tick_step*0.3,-tick_step*0.15,'E ' + unit,va='center',fontsize=14,rotation=270,clip_on=False)
         texts,patches=adjust_text(steps,ax=ax,time_lim=0.1)
         if standalone:
             self._zplot_figure=fig
@@ -772,19 +784,15 @@ class Resetspecimen(model.Resetspecimen):
         y_exp=int(np.floor(np.log10(y_max))) if y_max > 0 else 0
         expThreshold=2
         if abs(y_exp) >= expThreshold:
-            ylabeltext=r'Magnetization $(\times 10^{%d} %s)$' % (y_exp,MTunit)
+            ylabeltext=r'Magnetization ($\times 10^{%d}\,\mathrm{%s}$)' % (y_exp,MTunit)
         else:
-            ylabeltext=r'Magnetization $(%s)$' % MTunit
-        # if abs(y_exp) >= expThreshold:
-        #     ylabeltext=r'Magnetization $(\times 10^{%d} Am^2/kg)$' % y_exp
-        # else:
-        #     ylabeltext=r'Magnetization $(Am^2/kg)$'
+            ylabeltext=r'Magnetization ($\mathrm{%s}$)' % MTunit
 
         if abs(y_exp) >= expThreshold:
             ax.yaxis.set_major_formatter(precision_formatter(ax,'y',y_exp))
         ax.format(#abc='(a)',
             grid=False,
-            xlabel='Temperature(°C)',
+            xlabel='Temperature (°C)',
             #xlim=(0,resetdata.Maxrange*1.1),ylim=(0,resetdata.Maxrange*1.1),
             ylabel=ylabeltext,
             ticklabelsize=12,

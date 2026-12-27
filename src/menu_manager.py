@@ -295,6 +295,18 @@ class MenuManager:
         export_temp_action=QAction("Export Temperature...",self.main_window)
         export_temp_action.triggered.connect(self.open_export_temperature_dialog)
         export_menu.addAction(export_temp_action)
+
+        figures_action = export_menu.addAction("Export Figures...")
+        figures_action.triggered.connect(self.open_export_figures_dialog)
+
+    def open_export_figures_dialog(self):
+        if not self._has_data_loaded():
+            QMessageBox.warning(self.main_window, "No Data", "Load data before exporting figures.")
+            return
+
+        from figure_export import export_figures
+        self.main_window.data_tab.flush_pending_range()
+        export_figures(self.main_window)
     
     def _has_data_loaded(self):
 

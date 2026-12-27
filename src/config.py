@@ -46,7 +46,7 @@ class LayoutConfig:
         },
         
         'filter_group':{
-            'title':'RESET results, DANG and MAD',
+            'title':'RESET Results',
             'margins':(10,10,10,10),
             'spacing':8,
             'input_width':80, 
@@ -266,10 +266,10 @@ class LayoutConfig:
     ]
     
     TOP_PARAMETER_LABELS=[
-        r"$B_{reset}(μT):$",
+        "Paleointensity (μT):",
         r"$NRM MAD:$",
         r"$NRM DANG:$",
-        r"$B_{lab}(μT):$",
+        r"$B_{Input} (μT):$",
         r"$CoRM MAD:$",
         r"$CoRM DANG:$"
     ]

@@ -1029,7 +1029,8 @@ class DataTab(QWidget):
             group.setMaximumWidth(16777215 if compact else limit)
         extra = self._results.horizontalScrollBar().sizeHint().height() if width < results.minimumSizeHint().width() else 0
         self._results.setFixedHeight(max(results.sizeHint().height(),
-                                        0 if compact else self._specimens.sizeHint().height(),
+                                        0 if compact else max(self._specimens.sizeHint().height(),
+                                                              self._ranges.sizeHint().height()),
                                         0 if compact else self._ranges.sizeHint().height()) + extra)
 
     def _create_adaptive_label(self, text, max_width=None, base_font_size=9):
@@ -1158,6 +1159,11 @@ class DataTab(QWidget):
         up_layout.addWidget(up_label)
         up_layout.addWidget(self.range_up_combo)
         range_layout.addLayout(up_layout)
+
+        self.apply_all_button = QPushButton("Apply to all specimens")
+        self.apply_all_button.setEnabled(False)
+        self.apply_all_button.clicked.connect(self.apply_range_to_all)
+        range_layout.addWidget(self.apply_all_button)
 
         search = QPushButton("Search temperature ranges…")
         search.clicked.connect(lambda: self.main_window.menu_manager.open_temperature_search())
@@ -2453,9 +2459,61 @@ class DataTab(QWidget):
         # Delegate to _execute_range_update for batch update coordination
         self._execute_range_update()
 
+    def apply_range_to_all(self):
+        """Apply the selected bounds without replacing any incompatible fit."""
+        if self.current_specimen is None or self.resetclass is None:
+            return
+        upper, lower = self.get_current_range_values()
+        self.flush_pending_range()
+        current = self.current_specimen
+        if (lower, upper) != (current.lowerTemp, current.upperTemp):
+            # A failed edit restored the previous fit. Do not propagate it.
+            return
+        names = list(self.resetclass.siteslist())
+        if QMessageBox.question(
+            self, "Apply to all specimens",
+            f"Apply {lower:g}–{upper:g} °C to all {len(names)} specimens?\n"
+            "This replaces individual ranges wherever the fit is valid.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
+            QMessageBox.StandardButton.Cancel,
+        ) != QMessageBox.StandardButton.Yes:
+            return
+
+        failures = []
+        progress = QProgressDialog("Applying temperature range…", "", 0, len(names), self)
+        progress.setCancelButton(None)
+        progress.setWindowModality(Qt.WindowModality.WindowModal)
+        progress.setMinimumDuration(500)
+        try:
+            for i, name in enumerate(names):
+                progress.setValue(i)
+                try:
+                    specimen = self.resetclass[name][name]
+                    if specimen is current:
+                        continue
+                    if lower not in specimen.alltemps or upper not in specimen.alltemps:
+                        raise ValueError("One or both temperature steps are missing")
+                    # The model restores its original fit if the new one fails.
+                    specimen.REchange_temp(lower, upper)
+                except Exception as exc:
+                    failures.append(f"{name} — {exc}")
+        finally:
+            progress.close()
+            progress.deleteLater()
+
+        summary = f"Applied {lower:g}–{upper:g} °C to {len(names) - len(failures)} of {len(names)} specimens."
+        self.main_window.statusBar().showMessage(summary, 6000)
+        if failures:
+            report = QMessageBox(QMessageBox.Icon.Warning, "Temperature range",
+                                 summary + "\nSkipped specimens kept their previous ranges.",
+                                 QMessageBox.StandardButton.Ok, self)
+            report.setDetailedText("\n".join(failures))
+            report.exec()
+
     def on_specimen_changed(self, specimen):
         """Load the selected specimen and refresh its bounds, plots and statistics."""
         self.flush_pending_range()
+        self.apply_all_button.setEnabled(False)
         if not specimen or specimen == "Select a specimen...":
             self.current_specimen = None
             self.clear_data_display()
@@ -2472,6 +2530,7 @@ class DataTab(QWidget):
         if self.resetclass is not None:
             try:
                 self.current_specimen = self.resetclass[current_site][specimen]
+                self.apply_all_button.setEnabled(True)
 
                 safe_execute(
                     self.populate_range_lists_from_resetdata,
@@ -2507,38 +2566,57 @@ class DataTab(QWidget):
         for index in range(len(self.canvases)):
             self._update_plot(index)
 
-    def _update_plot(self, index):
+    def _plot_style(self, index):
+        title = self.plot_titles[index]
+        return {key: self.plot_styles.get(title, {}).get(key, default)
+                for key, default in self.config.PLOT_STYLE_CONFIG[title].items()}
+
+    @staticmethod
+    def _build_plot(specimen, index, style, geometry):
+        """Draw a new panel without changing the specimen shown in the UI."""
         import matplotlib.pyplot as plt
         import ultraplot as upt
 
+        draw = (specimen._resetplot, specimen._MTchangeplot,
+                specimen.specimen1._zplot, specimen.specimen2._zplot,
+                specimen.specimen1._eqplot, specimen.specimen2._eqplot)[index]
+        width, height, dpi = geometry
+        options = {}
+        if index >= 4:
+            # The legend is anchored to the figure. Reserve space above the
+            # north tick and keep the circular projection horizontally centered.
+            options.update(proj='polar', left='24pt', right='24pt',
+                           top='44pt', bottom='24pt')
+        fig, axes = upt.subplots(figsize=(width, height), share=False, **options)
+        # Release pyplot's temporary manager before attaching the embedded canvas.
+        plt.close(fig)
+        fig.set_dpi(dpi)
+        update = draw(ax=axes, **style)
+        if index < 2:
+            # Long scientific-unit labels must also fit the smallest panels.
+            axes.format(ticklabelsize=10, labelsize=12)
+        return fig, update
+
+    def save_specimen_plot(self, specimen, index, path):
+        # Use a consistent physical size even when a panel is scrolled out of view.
+        from matplotlib.backends.backend_agg import FigureCanvasAgg
+
+        fig, _ = self._build_plot(specimen, index, self._plot_style(index), (6, 6, 100))
+        FigureCanvasAgg(fig)
+        try:
+            fig.savefig(path, dpi=300, bbox_inches="tight")
+        finally:
+            fig.clear()
+
+    def _update_plot(self, index):
         canvas = self.canvases[index]
         specimen = self.current_specimen
         title = self.plot_titles[index]
-        # Only forward supported options from the style dialog.
-        style = {key: self.plot_styles.get(title, {}).get(key, default)
-                 for key, default in self.config.PLOT_STYLE_CONFIG[title].items()}
+        style = self._plot_style(index)
         try:
             if self._plot_manager.refresh(canvas, specimen, style):
                 return
-
-            draw = (specimen._resetplot, specimen._MTchangeplot,
-                    specimen.specimen1._zplot, specimen.specimen2._zplot,
-                    specimen.specimen1._eqplot, specimen.specimen2._eqplot)[index]
-            width, height, dpi = self._get_canvas_size(canvas)
-            options = {}
-            if index >= 4:
-                # The legend is anchored to the figure. Reserve space above the
-                # north tick and keep the circular projection horizontally centered.
-                options.update(proj='polar', left='24pt', right='24pt',
-                               top='44pt', bottom='24pt')
-            fig, axes = upt.subplots(figsize=(width, height), share=False, **options)
-            # Release pyplot's temporary manager before attaching the embedded canvas.
-            plt.close(fig)
-            fig.set_dpi(dpi)
-            update = draw(ax=axes, **style)
-            if index < 2:
-                # Long scientific-unit labels must also fit the smallest panels.
-                axes.format(ticklabelsize=10, labelsize=12)
+            fig, update = self._build_plot(specimen, index, style, self._get_canvas_size(canvas))
             self._set_canvas_figure(canvas, fig)
             self._plot_manager.remember(canvas, specimen, style, update)
         except Exception as exc:
