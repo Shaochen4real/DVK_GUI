@@ -105,6 +105,8 @@ Hold **Ctrl** and scroll to zoom the plots together. **Ctrl+0** fits them to the
 
 The **RESET Results** panel shows **Paleointensity (μT)** with its 2σ uncertainty and **B<sub>Input</sub> (μT)** for the laboratory field. The direction statistics for each round appear alongside them.
 
+The signed estimate is −slope × laboratory field. A positive slope gives a negative estimate in the results, temperature search and exports. Batch Filter applies only the rules you select. To exclude negative estimates, add a field threshold.
+
 ## Compare intervals
 
 <p align="center">

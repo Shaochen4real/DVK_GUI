@@ -13,6 +13,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QComboBox, QFileDialog, QWidget
 from batch_filter import BatchFilterDialog, failures, validate_filters
+from menu_manager import ExportManager
+from reset_model import load_reset
+from temperature_search import search_windows
+from .reset_inputs import write_rounds
 
 
 class Dataset(dict):
@@ -33,6 +37,38 @@ def test_raw_thresholds_and_missing_values():
     assert failures({"β": .10001}, [["beta", "<=", .1]])
     assert "unavailable" in failures({"q": ""}, [["q", "!=", 0]])
     assert not failures({"SCAT": False, "q": 0}, [["scat", "=", 0], ["q", ">=", 0]])
+
+
+def test_computed_statistics_are_screened_before_rounding(tmp_path):
+    model = load_reset(*write_rounds(tmp_path))
+    model["S01"]["S01"].REchange_temp(100, 400)
+    row = ExportManager(model).collect_export_data().iloc[0]
+    # Each rule would pass if the statistic were rounded to its old precision.
+    for rule in (["f", "<=", .503], ["fvds", "<=", .517], ["g", ">=", .655], ["q", ">=", 16.4]):
+        assert "requires" in failures(row, [rule])
+
+
+def test_positive_slope_retains_signed_field_and_only_active_rules_apply(tmp_path):
+    first, second = write_rounds(tmp_path)
+    data = pd.read_csv(first)
+    data["moment"] = data["moment"].to_numpy()[::-1]
+    data.to_csv(first, index=False)
+    model = load_reset(first, second)
+    sample = model["S01"]["S01"]
+    sample.REchange_temp(100, 400)
+    row = ExportManager(model).collect_export_data().iloc[0]
+    assert row["Slop"] > 0
+    assert row["B_reset (μT)"] == pytest.approx(-50 * row["Slop"])
+    assert row["error (μT)"] > 0
+    assert sample.B_resetdown < sample.B_reset < sample.B_resetup
+    assert sample.kline[1, 1] > sample.kline[0, 1]
+    assert not failures(row, [])
+    assert not failures(row, [["n", ">=", 4], ["B_reset", "<", 0]])
+    assert failures(row, [["B_reset", ">", 0]])
+    window = next(w for w in search_windows(sample) if (w.lower, w.upper) == (100, 400))
+    assert window.field == sample.B_reset and window.neighbors == 4
+    sample.REchange_temp(100, 200)
+    assert sample.B_reset < 0 and sample.B_resetsigma is None
 
 
 def test_screen_sort_export_and_reopen(tmp_path, monkeypatch):

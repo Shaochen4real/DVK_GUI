@@ -374,7 +374,8 @@ def calculate_gmax(zdata,start=0,end=None):
     return compute_vds(zdata,start,end)["GAP_MAX"]
 
 
-def calculate_f(x_segment,y_segment,decimals=3):
+# Screening uses full precision. Only round on explicit request.
+def calculate_f(x_segment,y_segment,decimals=None):
 
     york=perform_york_regression(x_segment,y_segment)
     delta_y_prime=york["delta_y_prime"]
@@ -382,16 +383,16 @@ def calculate_f(x_segment,y_segment,decimals=3):
     if y_int == 0:
         raise ValueError("Cannot compute f with zero Y-intercept")
     f_value=abs(delta_y_prime/abs(y_int))
-    return round(f_value,decimals)
+    return f_value if decimals is None else round(f_value,decimals)
 
 
-def calculate_fvds(x_segment,y_segment,zdata,start_index=0,end_index=None,decimals=3):
+def calculate_fvds(x_segment,y_segment,zdata,start_index=0,end_index=None,decimals=None):
 
     york=perform_york_regression(x_segment,y_segment)
     delta_y_prime=york["delta_y_prime"]
     vds_data=compute_vds(zdata,start_index,end_index)
     f_vds=abs(delta_y_prime/vds_data["vds"])
-    return round(f_vds,decimals)
+    return f_vds if decimals is None else round(f_vds,decimals)
 
 
 def _gap_factor(york_data):
@@ -407,11 +408,11 @@ def _gap_factor(york_data):
     return g_value
 
 
-def calculate_g(x_segment,y_segment,decimals=3):
+def calculate_g(x_segment,y_segment,decimals=None):
 
     york=perform_york_regression(x_segment,y_segment)
     g_value=_gap_factor(york)
-    return round(g_value,decimals)
+    return g_value if decimals is None else round(g_value,decimals)
 
 
 def calculate_g_limit(n):
@@ -421,7 +422,7 @@ def calculate_g_limit(n):
     return (float(n)-2.0)/(float(n)-1.0)
 
 
-def calculate_q(x_segment,y_segment,decimals=1):
+def calculate_q(x_segment,y_segment,decimals=None):
 
     york=perform_york_regression(x_segment,y_segment)
     if york["sigma"] == 0:
@@ -431,7 +432,7 @@ def calculate_q(x_segment,y_segment,decimals=1):
     f_value=abs(york["delta_y_prime"]/abs(york["y_int"]))
     g_value=_gap_factor(york)
     q_value=abs(york["slope"])*f_value*g_value/york["sigma"]
-    return round(q_value,decimals)
+    return q_value if decimals is None else round(q_value,decimals)
 
 
 def calculate_total_n(sequence):

@@ -209,7 +209,7 @@
     outcomes=fits.map((fit,i)=>{
       const entry=record(i);
       return rules.filter(([key,op,limit])=>!finite(entry[key]) || !compare[op](entry[key],limit))
-        .map(([key,op,limit])=>fields[key]+" "+fmt(entry[key])+" (requires "+op+" "+limit+")").join(" · ");
+        .map(([key,op,limit])=>fields[key]+" "+(finite(entry[key]) ? entry[key] : "—")+" (requires "+op+" "+limit+")").join(" · ");
     });
     visible=fits.map((_,i)=>i).filter(i=>data.samples[i].name.toLowerCase().includes(q) &&
       (view==="All" || (view==="Failed")===Boolean(outcomes[i])));

@@ -4,7 +4,7 @@
   "use strict";
   const finite = Number.isFinite;
   const sum = xs => xs.reduce((a, b) => a + b, 0);
-  const round = (v, digits) => finite(v) ? Number(v.toFixed(digits)) : null;
+  const finiteOrNull = v => finite(v) ? v : null;
 
   function paired(sample) {
     const second = new Map(sample.r2.map(p => [p.t, p]));
@@ -59,7 +59,8 @@
     const slope = n === 2 ? (rows[1].y - rows[0].y) / (rows[1].x - rows[0].x)
       : Math.sign(xy) * Math.sqrt(yy / xx);
     const intercept = my - slope * mx;
-    const field = Math.abs(slope) * lab;
+    // Keep the signed estimate for display, export and user-defined filters.
+    const field = -slope * lab;
     if (!slope || ![field, slope, intercept, -intercept / slope].every(finite))
       throw new Error("The fitted slope is invalid. Try a different temperature range.");
     const {frac, gapMax, total} = vectorStats(vectors, lower, upper);
@@ -71,14 +72,14 @@
     const residual = sum(rows.map(p => ((p.y - my) - slope * (p.x - mx)) ** 2));
     const error = Math.sqrt(residual / ((n - 2) * xx));
     const sigma = error * lab, beta = Math.abs(error / slope);
-    if (![sigma, beta, field + 2 * sigma].every(finite)) throw new Error("Cannot calculate the uncertainty of this fit.");
+    if (![sigma, beta, field + 2 * sigma, field - 2 * sigma].every(finite)) throw new Error("Cannot calculate the uncertainty of this fit.");
     const projected = rows.map(p => (p.y + (slope * p.x + intercept)) / 2);
     const span = Math.max(...projected) - Math.min(...projected);
     const f = Math.abs(span / intercept);
     const g = 1 - sum(projected.slice(1).map((y, i) => (y - projected[i]) ** 2)) / span ** 2;
-    return Object.assign(result, {sigma, beta, f: round(f, 3), g: round(g, 3),
-      q: round(Math.abs(slope) * f * g / error, 1), scat: scatter(rows, slope, mx, my),
-      fvds: total ? round(span / total, 3) : null});
+    return Object.assign(result, {sigma, beta, f: finiteOrNull(f), g: finiteOrNull(g),
+      q: finiteOrNull(Math.abs(slope) * f * g / error), scat: scatter(rows, slope, mx, my),
+      fvds: total ? finiteOrNull(span / total) : null});
   }
 
   // Jacobi diagonalization of a symmetric 3 x 3 scatter matrix. The largest

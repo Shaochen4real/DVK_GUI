@@ -80,6 +80,7 @@ Each specimen needs at least three temperatures shared by both rounds. The mobil
 - Use **←** and **→** or the specimen list to switch between fits. **Apply range** changes the current specimen. **Apply to all specimens** copies both endpoints to every compatible specimen. A skipped specimen keeps its previous fit.
 - Open **Data and plot settings** to inspect source tables, import a [temperature table](../examples/temperatures.csv) or change colors, markers, line styles and zoom.
 - Under **Filter and export specimens**, search by name, set thresholds or choose **Add rule**. Select **All**, **Passed** or **Failed** to inspect the results. The visible-row CSV includes the rules and reasons for failure.
+- Positive slopes give negative field estimates. Filters compare unrounded statistics and apply only the rules you select.
 - **Export Data** saves all results or temperature intervals as XLSX, CSV or tab-delimited TXT. **Save project** creates a portable `.dvk` copy with source files and analysis settings. Keep a copy before clearing app data or uninstalling.
 
 ## Export figures and results

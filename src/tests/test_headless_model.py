@@ -25,13 +25,14 @@ if __name__ == "__main__":
     paths = write_rounds(Path(sys.argv[1]))
     specimen = reset_model.load_reset(*paths)["S01"]["S01"]
 
-    # Reference values from the original mqPintGUI implementation.
+    # Keep full precision for statistics used by batch filters.
     specimen.REchange_temp(100, 400)
     np.testing.assert_allclose(
         [specimen.B_reset, specimen.B_resetsigma, specimen.kbanc, specimen.addk,
-         specimen.R1dang, specimen.R2mad_free, specimen.q, specimen.f, specimen.g],
+         specimen.R1dang, specimen.R2mad_free, specimen.q, specimen.f, specimen.g, specimen.fvds],
         [44.8432662785135, 0.9036858911774872, -0.89686532557027,
-         -1.1524549538872195, 3.4009392478753964, 2.96462057844041, 16.4, .503, .655],
+         -1.1524549538872195, 3.4009392478753964, 2.96462057844041,
+         16.355917565058686, .5034833760070025, .6546513099525371, .5171646410295762],
         rtol=1e-8,
     )
     specimen.REchange_temp(100, 200)

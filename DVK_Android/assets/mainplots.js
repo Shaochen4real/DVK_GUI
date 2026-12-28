@@ -58,7 +58,11 @@
     if(!mt) {
       svg+=line([points[points.length-1],end])+circle(x(end.x),y(0),"white","Initial CoRM");
       if(Number.isFinite(fit.intercept) && fit.slope && Number.isFinite(-fit.intercept/fit.slope)) {
-        const fitLine=[{x:0,y:fit.intercept},{x:-fit.intercept/fit.slope,y:0}];
+        let fitLine=[{x:0,y:fit.intercept},{x:-fit.intercept/fit.slope,y:0}];
+        if(fit.slope>0) {
+          const xs=points.filter(selected).map(p=>p.x);
+          fitLine=[Math.min(...xs),Math.max(...xs)].map(x=>({x,y:fit.slope*x+fit.intercept}));
+        }
         svg+='<defs><clipPath id="reset-frame"><rect x="67" y="42" width="333" height="270"/></clipPath></defs>'+
           line(fitLine,'clip-path="url(#reset-frame)" stroke-dasharray="7 4" opacity=".55" ');
       }

@@ -268,7 +268,7 @@ class Specimen:
                 self.kbanc=fit['slope']
                 self.kbanc_sigma=fit['sigma']
                 self.beta=fit['beta']
-                self.PCAline=_fit_line(fit)
+                self.PCAline=_fit_line(fit,x_segment)
             except (ValueError,ArithmeticError,TypeError):
                 pass
             self.Banc_PCA=self.rawBanc_PCA
@@ -621,7 +621,11 @@ def _fit_arai(x,y):
     return dict(slope=fit.slope,sigma=None,beta=None,y_int=fit.intercept,x_int=x_int)
 
 
-def _fit_line(fit):
+def _fit_line(fit,x):
+    # For a rising fit, the intercepts do not span the measured data.
+    if fit['slope'] > 0:
+        bounds=np.array([np.min(x),np.max(x)])
+        return np.column_stack((bounds,fit['slope']*bounds+fit['y_int']))
     return np.array([[0,fit['y_int']],[fit['x_int'],0]])
 
 
@@ -630,7 +634,8 @@ def _field_values(fit,lab_field):
     if not np.isfinite(scale) or scale <= 0:
         raise ValueError("Expected a positive finite laboratory field")
     with np.errstate(over="raise",invalid="raise"):
-        field=abs(fit['slope'])*scale
+        # Keep the signed estimate for display, export and user-defined filters.
+        field=-fit['slope']*scale
         sigma=None if fit['sigma'] is None else fit['sigma']*scale
     if not np.isfinite(field) or (sigma is not None and not np.isfinite(sigma)):
         raise ValueError("Non-finite intensity or uncertainty")
@@ -802,7 +807,7 @@ class Resetspecimen:
                         return
                     self.B_resetup,self.B_resetdown=upper,lower
             self.beta=fit['beta']
-            self.kline=_fit_line(fit)
+            self.kline=_fit_line(fit,self.select_reset_arai_x)
             self.kbanc=fit['slope']
             self.B_reset,self.B_resetsigma=field,sigma
         except (ValueError,ArithmeticError,TypeError):
@@ -994,7 +999,7 @@ class Resetspecimen:
                 return
         except (ValueError,ArithmeticError,TypeError):
             return
-        self.NRMline=_fit_line(fit)
+        self.NRMline=_fit_line(fit,x)
         self.NRMK=fit['slope']
         self.NRMR=r_squared
         self.NRMKerror=fit['sigma']
