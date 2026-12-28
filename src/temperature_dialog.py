@@ -1,6 +1,7 @@
 """Interactive temperature-window search for the current RESET specimen."""
 
 import csv
+from dataclasses import replace
 from pathlib import Path
 from time import monotonic
 
@@ -24,7 +25,7 @@ else:
 COLUMNS = {
     "lower": "Low (°C)", "upper": "High (°C)", "drift": "Max ΔB (µT)",
     "neighbors": "Neighbors", "field": "B_RESET (µT)", "sigma": "1σ (µT)",
-    "steps": "Steps", "n": "n", "beta": "β", "frac": "FRAC", "q": "q",
+    "steps": "Steps", "n": "n", "beta": "β", "frac": "FRAC", "q": "q", "scat": "SCAT (1/0)",
 }
 
 
@@ -46,6 +47,8 @@ class TemperatureDialog(QDialog):
     def __init__(self, specimen, parent=None):
         super().__init__(parent)
         self.specimen_name = specimen.specimen_name
+        self.specimen = specimen
+        self.scat_beta = specimen.scat_beta
         self.setWindowTitle(f"Temperature search · {specimen.specimen_name}")
         self.resize(1130, 620)
         self.steps = shared_steps(specimen)
@@ -76,6 +79,7 @@ class TemperatureDialog(QDialog):
         self.min_neighbors.setRange(0, 4)
         self.min_neighbors.setToolTip("Require more neighboring fits to exclude sparsely sampled edges.")
         self.beta = _threshold(1e6)
+        self.beta.setToolTip("Overrides the batch SCAT threshold for this preview and its CSV only.")
         self.frac = _threshold(1)
         self.metric_combo = QComboBox()
         for key in ("drift", "field", "sigma", "beta", "frac", "q", "neighbors"):
@@ -170,6 +174,14 @@ class TemperatureDialog(QDialog):
             return
         previous = self.selected
         beta, frac = self.beta.value(), self.frac.value()
+        threshold = self.specimen.scat_beta if beta < 0 else beta
+        if threshold != self.scat_beta:
+            updated = []
+            for w in self.ranked:
+                scat = self.specimen.range_scat(w.lower, w.upper, threshold)
+                updated.append(replace(w, scat=None if scat is None else int(scat)))
+            self.ranked = updated
+            self.scat_beta = threshold
         self.visible_windows = [
             w for w in self.ranked if w.steps >= self.minimum.value()
             and w.neighbors >= self.min_neighbors.value()
@@ -181,7 +193,7 @@ class TemperatureDialog(QDialog):
         self.table.setRowCount(len(self.visible_windows))
         selected = 0
         for row, w in enumerate(self.visible_windows):
-            if w == previous:
+            if previous is not None and (w.lower, w.upper) == (previous.lower, previous.upper):
                 selected = row
             self.cells[self.index[w.lower], self.index[w.upper]] = row
             for col, key in enumerate(COLUMNS):
@@ -198,7 +210,7 @@ class TemperatureDialog(QDialog):
         self.save_map.setEnabled(bool(self.visible_windows))
         self.summary.setText(
             f"{len(self.visible_windows)} of {len(self.ranked)} valid windows shown · "
-            f"{len(self.fits) - len(self.ranked)} failed fits. "
+            f"{len(self.fits) - len(self.ranked)} failed fits. SCAT β = {threshold:g}. "
             "Ties favor more steps. Windows without valid neighbors have no ΔB and appear last."
         )
         self._draw()
@@ -272,9 +284,9 @@ class TemperatureDialog(QDialog):
         try:
             with Path(path).open("w", encoding="utf-8-sig", newline="") as stream:
                 writer = csv.writer(stream)
-                writer.writerow(["Specimen", *COLUMNS.values()])
+                writer.writerow(["Specimen", *COLUMNS.values(), "SCAT β"])
                 for w in self.visible_windows:
-                    writer.writerow([self.specimen_name, *(getattr(w, key) for key in COLUMNS)])
+                    writer.writerow([self.specimen_name, *(getattr(w, key) for key in COLUMNS), self.scat_beta])
         except OSError as exc:
             QMessageBox.warning(self, "Export failed", str(exc))
 

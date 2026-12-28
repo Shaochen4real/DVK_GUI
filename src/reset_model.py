@@ -76,6 +76,8 @@ def fisher_mean(dec=None,inc=None,di_block=None,unit_vector=True):
 
 
 class Specimen:
+    scat_beta = spdipr.DEFAULT_SCAT_BETA
+
     def __init__(self,specimenMAGICdata,specimeninfor,redofile=None,plotNorm=False):
         specimenMAGICdata.iloc[:,3:13]=specimenMAGICdata.iloc[:,3:13]*10**(-3)
         self.data=specimenMAGICdata
@@ -595,6 +597,12 @@ def _optional_stat(func,*args):
     return None
 
 
+def _scat(x, y, threshold):
+    if len(x) < 3:
+        return None
+    return _optional_stat(spdipr.calculate_scat, x, y, None, threshold)
+
+
 def _update_arai_statistics(specimen, x, y, full_x, full_y):
     """Apply identical point thresholds to single rounds and paired RESET fits."""
     # Always replace unavailable values when narrowing a previously valid fit.
@@ -604,7 +612,7 @@ def _update_arai_statistics(specimen, x, y, full_x, full_y):
         specimen.g = _optional_stat(spdipr.calculate_g, x, y)
         specimen.q = _optional_stat(spdipr.calculate_q, x, y)
         specimen.g_lim = spdipr.calculate_g_limit(len(x))
-        specimen.scat = _optional_stat(spdipr.calculate_scat, x, y)
+        specimen.scat = _scat(x, y, specimen.scat_beta)
     # k uses the full curve, while k' uses only the selected temperatures.
     specimen.k = _optional_stat(spdipr.calculate_k, full_x, full_y) if len(full_x) >= 4 else None
     specimen.k_prime = _optional_stat(spdipr.calculate_k_prime, x, y) if len(x) >= 4 else None
@@ -650,6 +658,24 @@ def calculate_int(selectarray,lab_dc_field):
 
 
 class Resetspecimen:
+    scat_beta = spdipr.DEFAULT_SCAT_BETA
+
+    def set_scat_beta(self, threshold):
+        """Refresh just SCAT, preserving the active ranges and fit caches."""
+        if self.scat_beta == threshold:
+            return
+        self.scat_beta = threshold
+        self.scat = _scat(self.select_reset_arai_x, self.select_reset_arai_y, threshold)
+        for specimen in (self.specimen1, self.specimen2):
+            specimen.scat_beta = threshold
+            points = specimen.IZZIxydataintemprange
+            specimen.scat = _scat(points[:, 0], points[:, 1], threshold)
+
+    def range_scat(self, low, high, threshold):
+        temps = self.unidata["Temperature"].to_numpy()
+        mask = (temps >= low) & (temps <= high)
+        return _scat(self.reset_arai_x.to_numpy()[mask], self.reset_arai_y.to_numpy()[mask], threshold)
+
     def __init__(self,specimen1,specimen2,alltemp=False,corArair=0.02,RESETlabB=None):
         self.specimen1=specimen1
         self.specimen2=specimen2

@@ -191,11 +191,10 @@
     const stats = [["NRM MAD (°)",w.R1mad_free],["NRM DANG (°)",w.R1dang],["CoRM MAD (°)",w.R2mad_free],["CoRM DANG (°)",w.R2dang],["f_vds",w.fvds],["k′",w.k_prime],["HT slope",w.addk],["Slope ratio",w.k_addk_ratio],["n",w.n],["β",w.beta],["FRAC",w.frac],["q",w.q],["f",w.f],["g",w.g],["Slope",w.slope],["GAP_MAX",w.gapMax]];
     $("summary").innerHTML = w.error ? '<p class="error">'+esc(w.error)+'</p>' :
       '<small>Paleointensity (μT) · ± 2σ</small><div class="field">'+fmt(w.field,5)+
-      ' <span>± '+fmt(finite(w.sigma) ? 2*w.sigma : null)+' µT</span></div><small>B<sub>Input</sub> (μT) '+fmt(s.lab)+' · SCAT '+(w.scat == null ? "—" : w.scat ? "pass" : "fail")+
+      ' <span>± '+fmt(finite(w.sigma) ? 2*w.sigma : null)+' µT</span></div><small>B<sub>Input</sub> (μT) '+fmt(s.lab)+' · <span id="scatStatus"></span>'+
       '</small><dl class="metrics">'+stats.map(([k,v]) => '<div><dt>'+k+'</dt><dd>'+fmt(v)+'</dd></div>').join("")+'</dl>';
     if (s.ignoredChecks) $("summary").insertAdjacentHTML("beforeend",'<p class="error">Excluded '+Number(s.ignoredChecks)+' check steps. The mobile app analyzes primary steps only.</p>');
     draw();
-    if (!$("windows").hidden) showWindows();
     batch();
     persist();
   }
@@ -206,19 +205,25 @@
   function batch() {
     const q = $("query").value.trim().toLowerCase();
     const {rules,view}=readRules();
+    const threshold=Engine.scatBetaFromRules(rules);
     outcomes=fits.map((fit,i)=>{
+      Engine.updateScat(fit,threshold);
       const entry=record(i);
       return rules.filter(([key,op,limit])=>!finite(entry[key]) || !compare[op](entry[key],limit))
         .map(([key,op,limit])=>fields[key]+" "+(finite(entry[key]) ? entry[key] : "—")+" (requires "+op+" "+limit+")").join(" · ");
     });
+    const currentScat=fits[data.index].scat;
+    if ($("scatStatus")) $("scatStatus").textContent="SCAT (β = "+threshold+") "+
+      (currentScat == null ? "—" : currentScat ? "pass" : "fail");
+    if (!$("windows").hidden) showWindows();
     visible=fits.map((_,i)=>i).filter(i=>data.samples[i].name.toLowerCase().includes(q) &&
       (view==="All" || (view==="Failed")===Boolean(outcomes[i])));
     $("matched").textContent = visible.length + " / " + fits.length + " shown";
     $("export").disabled = !visible.length;
-    table("results",["Specimen","Range (°C)","B (µT)","2σ (µT)","n","β","FRAC","Outcome","Reason"],visible.map(i=>{
+    table("results",["Specimen","Range (°C)","B (µT)","2σ (µT)","n","β","FRAC","SCAT","Outcome","Reason"],visible.map(i=>{
       const w=fits[i];
       return {active:i===data.index,cells:['<button data-index="'+i+'">'+esc(data.samples[i].name)+'</button>', interval(w),
-        w.error ? "Fit failed" : fmt(w.field),fmt(finite(w.sigma)?2*w.sigma:null),fmt(w.n),fmt(w.beta),fmt(w.frac),outcomes[i]?"Failed":"Passed",esc(outcomes[i])]};
+        w.error ? "Fit failed" : fmt(w.field),fmt(finite(w.sigma)?2*w.sigma:null),fmt(w.n),fmt(w.beta),fmt(w.frac),scatValue(w) ?? "—",outcomes[i]?"Failed":"Passed",esc(outcomes[i])]};
     }));
   }
   filters.forEach(id => $(id).oninput = () => { batch(); persist(); });
@@ -232,7 +237,7 @@
     try {
       if (Engine.steps(current()).length > 150 &&
           !confirm("The rounds share more than 150 temperatures. DVK may be unresponsive during the search. Continue?")) return;
-      preview=null; candidates = Engine.search(current());
+      preview=null; candidates = Engine.search(current(),windowScatBeta());
       showWindows();
       $("windows").focus();
       $("windows").scrollIntoView({block:"start"});
@@ -251,19 +256,29 @@
     apply(lower,upper);
   };
   $("windowFilters").oninput=showWindows;
+  function scatValue(w) { return w.scat == null ? null : Number(w.scat); }
+  function windowScatBeta() {
+    const limit=$("betaFilter").value;
+    return limit !== "" && +limit >= 0 ? +limit : Engine.scatBetaFromRules(readRules().rules);
+  }
   function showWindows() {
+    const threshold=windowScatBeta();
+    if (candidates.length && candidates[0].scatBeta !== threshold) {
+      const points=Engine.paired(current());
+      for (const w of candidates) Engine.updateScat(w,threshold,points);
+    }
     windows=candidates.filter(w=>w.steps>=+$("stepsFilter").value && w.neighbors>=+$("neighborsFilter").value &&
       (!$("betaFilter").value || (finite(w.beta) && w.beta<=+$("betaFilter").value)) &&
       (!$("fracFilter").value || (finite(w.frac) && w.frac>=+$("fracFilter").value)));
     $("windows").hidden = false;
-    $("found").textContent = windows.length + " valid ranges (at least 3 steps)";
+    $("found").textContent = windows.length + " valid ranges (at least 3 steps) · SCAT β = "+threshold;
     $("saveWindows").disabled = !windows.length;
     if(preview && !windows.some(w=>w.lower===preview.lower && w.upper===preview.upper)) preview=null;
     const chosen = preview || fits[data.index];
     $("commitRange").hidden=!preview;
-    table("candidates",["Range (°C)","Max ΔB (µT)","Neighbors","B (µT)","1σ (µT)","n","β","FRAC"],windows.map((w,i)=>({
+    table("candidates",["Range (°C)","Max ΔB (µT)","Neighbors","B (µT)","1σ (µT)","n","β","FRAC","SCAT"],windows.map((w,i)=>({
       active:w.lower===chosen.lower && w.upper===chosen.upper,
-      cells:['<button data-index="'+i+'">'+interval(w)+'</button>',fmt(w.drift),w.neighbors,fmt(w.field),fmt(w.sigma),w.n,fmt(w.beta),fmt(w.frac)]
+      cells:['<button data-index="'+i+'">'+interval(w)+'</button>',fmt(w.drift),w.neighbors,fmt(w.field),fmt(w.sigma),w.n,fmt(w.beta),fmt(w.frac),scatValue(w) ?? "—"]
     })));
     Heatmap.render(current(),windows,chosen,(lo,hi)=>chooseRange(lo,hi,false),saveImage);
   }
@@ -315,8 +330,8 @@
     })
   ]);
   $("saveWindows").onclick = () => csv("DVK-ranges.csv",[
-    ["specimen","lower_C","upper_C","B_RESET_uT","1sigma_uT","n","beta","FRAC","q","max_delta_B_uT","neighbors","demo"],
-    ...windows.map(w=>[current().name,w.lower,w.upper,w.field,w.sigma,w.n,w.beta,w.frac,w.q,w.drift,w.neighbors,data.demo])
+    ["specimen","lower_C","upper_C","B_RESET_uT","1sigma_uT","n","beta","FRAC","q","max_delta_B_uT","neighbors","demo","SCAT","SCAT_beta"],
+    ...windows.map(w=>[current().name,w.lower,w.upper,w.field,w.sigma,w.n,w.beta,w.frac,w.q,w.drift,w.neighbors,data.demo,scatValue(w),w.scatBeta])
   ]);
 
   $("jumpBatch").onclick = () => {
@@ -349,7 +364,7 @@
   function record(i) {
     const w=fits[i];
     return {...w,...Object.fromEntries(summary(i).map((v,j)=>[fieldKeys[j],v])),kbanc:w.slope,
-      scat:w.scat==null?null:Number(w.scat)};
+      scat:scatValue(w)};
   }
   const compare={">=":(x,y)=>x>=y,"<=":(x,y)=>x<=y,">":(x,y)=>x>y,"<":(x,y)=>x<y,"=":(x,y)=>x===y,"!=":(x,y)=>x!==y};
   const primary=[["n",">="],["beta","<="],["frac",">="]];

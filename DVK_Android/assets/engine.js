@@ -35,15 +35,36 @@
     return { frac: part / total, gapMax: Math.max(...segment) / part, total };
   }
 
-  function scatter(rows, slope, mx, my) {
-    const a = slope + 0.2 * Math.abs(slope), b = slope - 0.2 * Math.abs(slope);
+  const defaultScatBeta = 0.1;
+  function scatBetaFromRules(rules) {
+    const bounds = rules.filter(([key,op,v]) =>
+      key === "beta" && ["<","<=","="].includes(op) && finite(v) && v >= 0);
+    return bounds.length ? Math.min(...bounds.map(rule => rule[2])) : defaultScatBeta;
+  }
+
+  function scatter(rows, slope, mx, my, threshold) {
+    if (!(threshold >= 0 && threshold < 0.5)) return null;
+    const delta = 2 * threshold * Math.abs(slope);
+    const a = slope + delta, b = slope - delta;
     const ya = my - a * mx, yb = my - b * mx, xa = -ya / a, xb = -yb / b;
     if (!xa || !xb) return null;
     return rows.every(({x, y}) => x >= 0 && y >= 0 && x <= xa && y <= yb &&
       y >= ya - (ya / xb) * x && y <= yb - (yb / xa) * x);
   }
 
-  function regression(points, vectors, lab, lower, upper) {
+  function updateScat(fit, threshold, points = fit.points) {
+    if (fit.error || fit.scatBeta === threshold) return;
+    fit.scatBeta = threshold;
+    if (fit.n >= 3) {
+      const rows = points.filter(p => p.t >= fit.lower && p.t <= fit.upper);
+      const mx = sum(rows.map(p=>p.x))/rows.length, my = sum(rows.map(p=>p.y))/rows.length;
+      fit.scat = scatter(rows, fit.slope, mx, my, threshold);
+    }
+    if (fit.r1) updateScat(fit.r1, threshold);
+    if (fit.r2) updateScat(fit.r2, threshold);
+  }
+
+  function regression(points, vectors, lab, lower, upper, scatBeta = defaultScatBeta) {
     const rows = points.filter(p => p.t >= lower && p.t <= upper);
     const n = rows.length;
     if (n < 2 || !(lower < upper) || !finite(lower) || !finite(upper))
@@ -64,7 +85,7 @@
     if (!slope || ![field, slope, intercept, -intercept / slope].every(finite))
       throw new Error("The fitted slope is invalid. Try a different temperature range.");
     const {frac, gapMax, total} = vectorStats(vectors, lower, upper);
-    const result = {lower, upper, n, field, slope, intercept, points, frac, gapMax,
+    const result = {lower, upper, n, field, slope, intercept, points, frac, gapMax, scatBeta,
       sigma: null, beta: null, f: null, g: null, q: null, scat: null, fvds: null};
     if (n === 2) return result;
 
@@ -78,7 +99,7 @@
     const f = Math.abs(span / intercept);
     const g = 1 - sum(projected.slice(1).map((y, i) => (y - projected[i]) ** 2)) / span ** 2;
     return Object.assign(result, {sigma, beta, f: finiteOrNull(f), g: finiteOrNull(g),
-      q: finiteOrNull(Math.abs(slope) * f * g / error), scat: scatter(rows, slope, mx, my),
+      q: finiteOrNull(Math.abs(slope) * f * g / error), scat: scatter(rows, slope, mx, my, scatBeta),
       fvds: total ? finiteOrNull(span / total) : null});
   }
 
@@ -192,7 +213,7 @@
     return result;
   }
 
-  function search(sample) {
+  function search(sample, threshold = defaultScatBeta) {
     const points = paired(sample);
     const temps = points.map(p => p.t).sort((a, b) => a - b);
     const grid = new Map(), ranked = [];
@@ -200,10 +221,10 @@
       for (let j = i + 2; j < temps.length; j++) {
         const lower = temps[i], upper = temps[j];
         let result;
-        try { result = regression(points, sample.r1, sample.lab, lower, upper); }
+        try { result = regression(points, sample.r1, sample.lab, lower, upper, threshold); }
         catch (err) { continue; }
-        const {n, field, sigma, beta, frac, q} = result;
-        grid.set(i + "," + j, {lower, upper, n, field, sigma, beta, frac, q, steps: j - i + 1});
+        const {n, field, sigma, beta, frac, q, slope, scat, scatBeta} = result;
+        grid.set(i + "," + j, {lower, upper, n, field, sigma, beta, frac, q, slope, scat, scatBeta, steps: j - i + 1});
       }
     }
     grid.forEach((w, key) => {
@@ -217,6 +238,6 @@
     return ranked.sort((a, b) => score(a) - score(b) || b.steps - a.steps || a.lower - b.lower);
   }
 
-  root.Engine = Object.freeze({steps, fit, search});
+  root.Engine = Object.freeze({steps, fit, search, scatBetaFromRules, updateScat, paired});
   if (typeof module !== "undefined") module.exports = root.Engine;
 })(typeof globalThis !== "undefined" ? globalThis : window);

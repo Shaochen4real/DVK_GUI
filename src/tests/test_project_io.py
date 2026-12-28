@@ -66,6 +66,17 @@ def test_import_and_reimport_display_first_specimen(window):
     check_first()
 
 
+def test_restore_batch_scat_before_opening_filter(window, tmp_path):
+    state = dict(projects._analysis(window), selected="S01", zoom=.4)
+    state["filters"] = {"rules": [["beta", "<=", .02]]}
+    path = tmp_path / "scat.dvk"
+    projects.write_project(path, window._project_sources, state)
+    data, _, _ = projects.read_project(path)
+    for name in data.siteslist():
+        sample = data[name][name]
+        assert sample.scat_beta == .02 and sample.scat is False
+
+
 def test_save_restore_and_save_as(window, tmp_path, monkeypatch):
     path = tmp_path / "portable_400°C.dvk"
     picker = file_picker(monkeypatch, path)

@@ -14,6 +14,7 @@ from PySide6.QtWidgets import QDialog, QFileDialog, QLabel, QMessageBox, QProgre
 
 from config import LayoutConfig
 from mqPintGUI import load_reset
+from spdipr import scat_beta_from_rules
 
 SAVE_FILTER = "DVK project (*.dvk)"
 OPEN_FILTER = "DVK projects (*.dvk *.ipreset)"
@@ -152,8 +153,10 @@ def read_project(path):
         raise ValueError("Saved specimens do not match the embedded data.")
     if state["selected"] is not None and state["selected"] not in ranges:
         raise ValueError("Unknown selected specimen.")
+    threshold = scat_beta_from_rules(state["filters"].get("rules", []))
     for name, bounds in ranges.items():
         sample = data[name][name]
+        sample.set_scat_beta(threshold)
         if not isinstance(bounds, list) or len(bounds) != 4 or not all(map(_number, bounds)):
             raise ValueError(f"{name}: invalid temperature bounds.")
         if bounds == _bounds(sample):

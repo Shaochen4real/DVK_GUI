@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
 )
 
 from menu_manager import ExportManager
+from spdipr import scat_beta_from_rules
 
 
 FIELDS = {attr: title for title, attr in ExportManager.EXPORT_COLUMNS if attr != "specimen_name"}
@@ -58,10 +59,11 @@ class BatchFilterDialog(QDialog):
         self.resize(1040, 620)
         self.data = ExportManager(window.resetclass).collect_export_data()
         self.records = self.data.to_dict("records")
+        self.scat_beta = None
         state = validate_filters(window.batch_filters)
         layout = QVBoxLayout(self)
-        note = QLabel("All rules must pass at each specimen’s current range. Missing values fail active "
-                      "rules. Comparisons use unrounded values. For SCAT, 1 means true and 0 means false.")
+        note = QLabel("All rules must pass. Missing values fail active rules. Comparisons use unrounded "
+                      "values. SCAT (1/0) uses the tightest β upper bound, or 0.1 by default.")
         note.setWordWrap(True)
         layout.addWidget(note)
         bar = QHBoxLayout()
@@ -175,6 +177,9 @@ class BatchFilterDialog(QDialog):
             return
         self.table.setEnabled(True)
         self.table.setSortingEnabled(False)
+        threshold = scat_beta_from_rules(rules)
+        if threshold != self.scat_beta:
+            self._update_scat(threshold)
         self.results = {}
         passed = total = visible = 0
         for row in range(self.table.rowCount()):
@@ -198,9 +203,27 @@ class BatchFilterDialog(QDialog):
             self.table.setRowHidden(row, name.casefold() not in item.text().casefold()
                                     or view not in ("All", status))
         self.summary.setText(f"{visible} shown   ·   {passed} passed   ·   {total-passed} failed"
-                             f"   ·   {total} of {len(self.records)} match the name")
+                             f"   ·   {total} of {len(self.records)} match the name   ·   SCAT β = {threshold:g}")
         self.export_button.setEnabled(bool(visible))
         self.update_selection()
+
+    def _update_scat(self, threshold):
+        col = 3 + list(FIELDS).index("scat")
+        for row in range(self.table.rowCount()):
+            idx = self.table.item(row, 0).data(Qt.ItemDataRole.UserRole)
+            record = self.records[idx]
+            name = record["specimen"]
+            sample = self.window.resetclass[name][name]
+            if getattr(sample, "scat_beta", threshold) == threshold:
+                continue
+            sample.set_scat_beta(threshold)
+            value = "" if sample.scat is None else bool(sample.scat)
+            record["SCAT"] = value
+            item = self.table.item(row, col)
+            item.setData(Qt.ItemDataRole.DisplayRole, "" if value == "" else int(value))
+            item.setToolTip(str(value))
+        self.data["SCAT"] = [record["SCAT"] for record in self.records]
+        self.scat_beta = threshold
 
     def update_selection(self):
         row = self.table.currentRow()

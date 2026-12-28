@@ -282,6 +282,7 @@ class MenuManager:
         self.main_window.data_tab.flush_pending_range()
         dialog = BatchFilterDialog(self.main_window)
         dialog.exec()
+        self.main_window.data_tab.update_parameters_from_resetdata()
         dialog.deleteLater()
 
     def create_export_menu(self,menubar):

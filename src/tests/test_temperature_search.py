@@ -74,6 +74,14 @@ def test_dialog_filters_clicks_and_exports(specimen, tmp_path, monkeypatch):
     app.processEvents()
     assert not dialog.grab().isNull()
     assert dialog.table.rowCount() == 15
+    def full_range():
+        return next(w for w in dialog.visible_windows if (w.lower, w.upper) == (0, 580))
+    assert full_range().scat == 1
+    dialog.table.setCurrentCell(dialog.visible_windows.index(full_range()), 0)
+    dialog.beta.setValue(.02)
+    assert dialog.selected == full_range() and full_range().scat == 0 and specimen.scat
+    dialog.beta.setValue(dialog.beta.minimum())
+    assert full_range().scat == 1
     dialog.min_neighbors.setValue(4)
     assert dialog.visible_windows and all(w.neighbors == 4 for w in dialog.visible_windows)
     dialog.min_neighbors.setValue(0)
@@ -91,6 +99,8 @@ def test_dialog_filters_clicks_and_exports(specimen, tmp_path, monkeypatch):
         rows = list(csv.DictReader(stream))
     assert len(rows) == 10
     assert rows[0]["Specimen"] == "S01"
+    assert float(rows[0]["SCAT β"]) == .1
+    assert int(rows[0]["SCAT (1/0)"]) == dialog.visible_windows[0].scat
     assert float(rows[0]["Max ΔB (µT)"]) == dialog.visible_windows[0].drift
     path = tmp_path / "heatmap.png"
     dialog._save_map()

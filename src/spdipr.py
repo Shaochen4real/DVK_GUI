@@ -277,10 +277,17 @@ def calculate_beta(x_segment,y_segment):
     return perform_york_regression(x_segment,y_segment)["beta"]
 
 
-def _scat_box(slope,x_mean,y_mean,beta_threshold):
+DEFAULT_SCAT_BETA = 0.1
 
-    if beta_threshold == -999:
-        beta_threshold=0.1
+
+def scat_beta_from_rules(rules):
+    """The tightest upper bound wins, even when it is looser than the default."""
+    return min((value for field, op, value in rules
+                if field == "beta" and op in ("<", "<=", "=") and value >= 0),
+               default=DEFAULT_SCAT_BETA)
+
+
+def _scat_box(slope,x_mean,y_mean,beta_threshold):
     slope_err_threshold=abs(slope)*beta_threshold
     slope1=slope+2*slope_err_threshold
     slope2=slope-2*slope_err_threshold
@@ -318,8 +325,13 @@ def _point_in_scat_box(point,low_bound,high_bound,x_max,y_max):
     return lower <= y_value <= upper
 
 
-def calculate_scat(x_points,y_points,other_points=None,beta_threshold=0.1):
+def calculate_scat(x_points,y_points,other_points=None,beta_threshold=DEFAULT_SCAT_BETA):
 
+    if beta_threshold == -999:
+        beta_threshold=DEFAULT_SCAT_BETA
+    # At 2β >= 1 one bounding line is horizontal or reverses slope.
+    if not 0 <= beta_threshold < 0.5:
+        return None
     if other_points is None:
         other_points=[]
     regression=perform_york_regression(x_points,y_points)

@@ -15,6 +15,7 @@ from PySide6.QtWidgets import QApplication, QComboBox, QFileDialog, QWidget
 from batch_filter import BatchFilterDialog, failures, validate_filters
 from menu_manager import ExportManager
 from reset_model import load_reset
+from spdipr import scat_beta_from_rules
 from temperature_search import search_windows
 from .reset_inputs import write_rounds
 
@@ -69,6 +70,44 @@ def test_positive_slope_retains_signed_field_and_only_active_rules_apply(tmp_pat
     assert window.field == sample.B_reset and window.neighbors == 4
     sample.REchange_temp(100, 200)
     assert sample.B_reset < 0 and sample.B_resetsigma is None
+
+
+def test_scat_uses_tightest_beta_upper_bound():
+    assert scat_beta_from_rules([["beta", ">=", .04], ["beta", "!=", .03]]) == .1
+    assert scat_beta_from_rules([["beta", "<", .2]]) == .2
+    assert scat_beta_from_rules([["beta", "<", .02], ["beta", "<=", .07]]) == .02
+    assert scat_beta_from_rules([["beta", "=", 0]]) == 0
+
+
+def test_scat_tracks_rules_refits_and_exports(tmp_path):
+    app = QApplication.instance() or QApplication([])
+    window = QWidget()
+    window.resetclass = load_reset(*write_rounds(tmp_path))
+    window.batch_filters = {}
+    sample = window.resetclass["S01"]["S01"]
+    field = sample.B_reset
+    dialog = BatchFilterDialog(window)
+    assert sample.scat and sample.beta < .02
+    dialog.add_rule(rule=["beta", "<=", .02])
+    assert sample.scat is False and sample.B_reset == field
+    assert dialog.results[0][0] == "Passed"
+    assert not dialog.visible_data().iloc[0]["SCAT"]
+    assert not ExportManager(window.resetclass).collect_export_data().iloc[0]["SCAT"]
+    dialog.add_rule(rule=["scat", "=", 1])
+    assert dialog.results[0][0] == "Failed"
+    dialog.rules.cellWidget(0, 2).setText("0.03")
+    assert sample.scat and dialog.results[0][0] == "Passed"
+    dialog.rules.cellWidget(0, 2).setText("0.02")
+    dialog.close()
+    sample.REchange_temp(100, 400)
+    assert sample.scat
+    sample.REchange_temp(0, 580)
+    assert sample.scat is False
+    reopened = BatchFilterDialog(window)
+    reopened.clear_filters()
+    assert sample.scat and sample.scat_beta == .1
+    reopened.close()
+    window.close()
 
 
 def test_screen_sort_export_and_reopen(tmp_path, monkeypatch):

@@ -147,6 +147,10 @@ Open **Analysis → Batch Filter** to compare the current fit of each specimen. 
 
 Try **Add rule** twice and set **n ≥ 4** and **β ≤ 0.1**. S01 passes both at 100–400 °C. These thresholds illustrate the controls. Choose criteria appropriate to your study.
 
+**SCAT follows the β upper bound.** The smallest nonnegative limit from β <, ≤ or = rules sets the scatter box for the displayed fit and exports. Removing those rules restores 0.1. A limit of 0.5 or higher leaves SCAT unavailable because the bounding slopes no longer define the box. SCAT affects screening only when you add a SCAT rule.
+
+In **Temperature Search**, **Max β** overrides that limit for the preview and its CSV. Turning it off restores the batch limit. Applying a range keeps the batch rules unchanged.
+
 - Search by specimen name and switch between **All**, **Passed** and **Failed**. Every active rule must pass. Comparisons use unrounded values, and missing values fail the corresponding rule. For SCAT, use 1 for true and 0 for false.
 - Read the **Reason** column for failed rows. Double-click a row or choose **View specimen** to inspect its plots. Reopen the filter after adjusting a fit.
 - Choose **Export visible rows** to keep the displayed subset, criteria and outcomes. The main **Export Data** command includes all specimens.
