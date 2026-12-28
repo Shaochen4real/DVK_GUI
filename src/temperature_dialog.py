@@ -26,6 +26,7 @@ COLUMNS = {
     "lower": "Low (°C)", "upper": "High (°C)", "drift": "Max ΔB (µT)",
     "neighbors": "Neighbors", "field": "B_RESET (µT)", "sigma": "1σ (µT)",
     "steps": "Steps", "n": "n", "beta": "β", "frac": "FRAC", "q": "q", "scat": "SCAT (1/0)",
+    "cal": "CAL",
 }
 
 

@@ -32,9 +32,10 @@ class TestTopParameterLabels:
         assert LayoutConfig.TOP_PARAMETER_ATTRS[3] == "RESETlabB"
 
     def test_top_parameter_labels_count(self):
-        """Verify TOP_PARAMETER_LABELS has exactly 6 labels (2 rows x 3 columns)."""
+        """The six round-specific fields share one CAL readout."""
         labels = LayoutConfig.TOP_PARAMETER_LABELS
-        assert len(labels) == 6, f"Expected 6 labels, got {len(labels)}"
+        assert len(labels) == 7
+        assert labels[-1] == "CAL:" and LayoutConfig.TOP_PARAMETER_ATTRS[-1] == "cal"
     
     def test_top_parameter_attrs_match_labels(self):
         """Verify TOP_PARAMETER_ATTRS has same count as labels."""

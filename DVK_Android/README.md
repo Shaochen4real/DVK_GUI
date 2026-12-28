@@ -81,6 +81,7 @@ Each specimen needs at least three temperatures shared by both rounds. The mobil
 - Open **Data and plot settings** to inspect source tables, import a [temperature table](../examples/temperatures.csv) or change colors, markers, line styles and zoom.
 - Under **Filter and export specimens**, search by name, set thresholds or choose **Add rule**. Select **All**, **Passed** or **Failed** to inspect the results. The visible-row CSV includes the rules and reasons for failure.
 - Positive slopes give negative field estimates. Filters compare unrounded statistics and apply only the rules you select.
+- **CAL** shows the squared Pearson correlation of the selected RESET points below the laboratory field. It requires at least three pairs. The results and figure summary tables include its unrounded value.
 - SCAT uses the tightest nonnegative β upper bound (including equality), or 0.1 by default. Limits of 0.5 or higher leave SCAT unavailable. Add a SCAT rule to screen by its result. The temperature search’s **Max β** overrides the limit only for the preview and its CSV.
 - **Export Data** saves all results or temperature intervals as XLSX, CSV or tab-delimited TXT. **Save project** creates a portable `.dvk` copy with source files and analysis settings. Keep a copy before clearing app data or uninstalling.
 

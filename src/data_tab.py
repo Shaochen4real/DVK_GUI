@@ -1171,8 +1171,7 @@ class DataTab(QWidget):
         range_group.setLayout(range_layout)
         return range_group
     def create_filter_group(self):
-        """Create top parameter display group with 6 parameters in 2 rows x 3 columns
-        """
+        """Show CAL below paleointensity and laboratory field in the first column."""
         config = self.config.DATA_TAB['filter_group']
         filter_group = QGroupBox(config['title'])
         filter_group.setStyleSheet(self._get_groupbox_style('filter_group'))
@@ -1208,8 +1207,7 @@ class DataTab(QWidget):
             input_field = QLineEdit()
             input_field.setText("--")
             input_field.setPlaceholderText("--")
-            # First column (B_reset and B_lab) uses 1.5x width
-            if i % 3 == 0:  # First column: indices 0 and 3
+            if i % 3 == 0:
                 input_field.setFixedWidth(int(input_width * 1.5))
             else:
                 input_field.setFixedWidth(input_width)
@@ -1219,7 +1217,11 @@ class DataTab(QWidget):
 
             self.filter_inputs.append(input_field)
 
-            # 2 rows x 3 columns layout
+            if self.config.TOP_PARAMETER_ATTRS[i] == "cal":
+                tip = "Corrected Arai linearity (Pearson r²) for at least three paired RESET points."
+                label.setToolTip(tip)
+                input_field.setToolTip(tip)
+
             # Each label and value share a pair of columns followed by a spacer.
             row = i // 3
             pair_index = i % 3  # 0, 1, 2
@@ -2693,6 +2695,8 @@ class DataTab(QWidget):
             if not math.isfinite(value):
                 return "--"
 
+            if param_name == 'cal':
+                return f"{value:.4f}"
             if param_name in ('beta', 'g', 'k_prime'):
                 return f"{value:.3f}"
 

@@ -603,6 +603,11 @@ def _scat(x, y, threshold):
     return _optional_stat(spdipr.calculate_scat, x, y, None, threshold)
 
 
+def _corrected_arai_linearity(x, y):
+    """CAL is Pearson r² for the paired RESET points, not the scalar NRM-loss fit."""
+    return float(np.clip(np.corrcoef(x, y)[0, 1] ** 2, 0, 1))
+
+
 def _update_arai_statistics(specimen, x, y, full_x, full_y):
     """Apply identical point thresholds to single rounds and paired RESET fits."""
     # Always replace unavailable values when narrowing a previously valid fit.
@@ -820,7 +825,7 @@ class Resetspecimen:
                     x/self.R1NRM0,y/self.R1NRM0,*args)
 
     def _calculate_B_reset(self):
-        self.kline=self.kbanc=self.beta=self.B_reset=None
+        self.kline=self.kbanc=self.beta=self.cal=self.B_reset=None
         self.B_resetsigma=self.B_resetup=self.B_resetdown=None
         self._calculate_addk()
         try:
@@ -836,6 +841,9 @@ class Resetspecimen:
             self.kline=_fit_line(fit,self.select_reset_arai_x)
             self.kbanc=fit['slope']
             self.B_reset,self.B_resetsigma=field,sigma
+            if len(self.select_reset_arai_x) >= 3:
+                self.cal = _optional_stat(_corrected_arai_linearity,
+                                          self.select_reset_arai_x, self.select_reset_arai_y)
         except (ValueError,ArithmeticError,TypeError):
             # A failed Arai fit cannot be replaced by the separate NRM fit.
             return

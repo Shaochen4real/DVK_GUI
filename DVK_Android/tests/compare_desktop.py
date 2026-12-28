@@ -40,7 +40,7 @@ def main():
                             input=json.dumps([p.read_text(encoding="utf-8-sig") for p in paths]),
                             text=True, stdout=subprocess.PIPE, check=True)
     actual = json.loads(result.stdout)
-    compare(actual["fit"], dict(field=sample.B_reset, sigma=sample.B_resetsigma,
+    compare(actual["fit"], dict(field=sample.B_reset, sigma=sample.B_resetsigma, cal=sample.cal,
             R1mad_free=sample.R1mad_free, R2mad_free=sample.R2mad_free,
             R1dang=sample.R1dang, R2dang=sample.R2dang, addk=sample.addk,
             k_addk_ratio=sample.kbanc/sample.addk, beta=sample.beta, frac=sample.frac, gapMax=sample.gap_max, f=sample.f,

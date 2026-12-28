@@ -68,7 +68,7 @@ def test_invalid_arai_data_cannot_fall_back_to_an_old_or_nrm_fit(x, y):
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         sample._calculate_B_reset()
-    for key in ("B_reset", "B_resetsigma", "B_resetup", "B_resetdown", "kbanc", "kline"):
+    for key in ("B_reset", "B_resetsigma", "B_resetup", "B_resetdown", "kbanc", "kline", "cal"):
         assert getattr(sample, key) is None
 
 

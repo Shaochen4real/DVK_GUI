@@ -86,8 +86,11 @@
       throw new Error("The fitted slope is invalid. Try a different temperature range.");
     const {frac, gapMax, total} = vectorStats(vectors, lower, upper);
     const result = {lower, upper, n, field, slope, intercept, points, frac, gapMax, scatBeta,
-      sigma: null, beta: null, f: null, g: null, q: null, scat: null, fvds: null};
+      sigma: null, beta: null, f: null, g: null, q: null, scat: null, fvds: null, cal: null};
     if (n === 2) return result;
+
+    // Pearson r² of the actual Arai points, independent of the sign of the slope.
+    result.cal = finiteOrNull(Math.min(1, (xy / Math.sqrt(xx) / Math.sqrt(yy)) ** 2));
 
     // Residual form avoids cancellation for almost perfectly linear data.
     const residual = sum(rows.map(p => ((p.y - my) - slope * (p.x - mx)) ** 2));
@@ -223,8 +226,8 @@
         let result;
         try { result = regression(points, sample.r1, sample.lab, lower, upper, threshold); }
         catch (err) { continue; }
-        const {n, field, sigma, beta, frac, q, slope, scat, scatBeta} = result;
-        grid.set(i + "," + j, {lower, upper, n, field, sigma, beta, frac, q, slope, scat, scatBeta, steps: j - i + 1});
+        const {n, field, sigma, beta, frac, q, slope, scat, scatBeta, cal} = result;
+        grid.set(i + "," + j, {lower, upper, n, field, sigma, beta, frac, q, slope, scat, scatBeta, cal, steps: j - i + 1});
       }
     }
     grid.forEach((w, key) => {

@@ -191,7 +191,8 @@
     const stats = [["NRM MAD (°)",w.R1mad_free],["NRM DANG (°)",w.R1dang],["CoRM MAD (°)",w.R2mad_free],["CoRM DANG (°)",w.R2dang],["f_vds",w.fvds],["k′",w.k_prime],["HT slope",w.addk],["Slope ratio",w.k_addk_ratio],["n",w.n],["β",w.beta],["FRAC",w.frac],["q",w.q],["f",w.f],["g",w.g],["Slope",w.slope],["GAP_MAX",w.gapMax]];
     $("summary").innerHTML = w.error ? '<p class="error">'+esc(w.error)+'</p>' :
       '<small>Paleointensity (μT) · ± 2σ</small><div class="field">'+fmt(w.field,5)+
-      ' <span>± '+fmt(finite(w.sigma) ? 2*w.sigma : null)+' µT</span></div><small>B<sub>Input</sub> (μT) '+fmt(s.lab)+' · <span id="scatStatus"></span>'+
+      ' <span>± '+fmt(finite(w.sigma) ? 2*w.sigma : null)+' µT</span></div><small>B<sub>Input</sub> (μT) '+fmt(s.lab)+
+      ' · <span id="scatStatus"></span><br>CAL '+(finite(w.cal) ? w.cal.toFixed(4) : "—")+
       '</small><dl class="metrics">'+stats.map(([k,v]) => '<div><dt>'+k+'</dt><dd>'+fmt(v)+'</dd></div>').join("")+'</dl>';
     if (s.ignoredChecks) $("summary").insertAdjacentHTML("beforeend",'<p class="error">Excluded '+Number(s.ignoredChecks)+' check steps. The mobile app analyzes primary steps only.</p>');
     draw();
@@ -220,10 +221,10 @@
       (view==="All" || (view==="Failed")===Boolean(outcomes[i])));
     $("matched").textContent = visible.length + " / " + fits.length + " shown";
     $("export").disabled = !visible.length;
-    table("results",["Specimen","Range (°C)","B (µT)","2σ (µT)","n","β","FRAC","SCAT","Outcome","Reason"],visible.map(i=>{
+    table("results",["Specimen","Range (°C)","B (µT)","2σ (µT)","n","β","FRAC","SCAT","CAL","Outcome","Reason"],visible.map(i=>{
       const w=fits[i];
       return {active:i===data.index,cells:['<button data-index="'+i+'">'+esc(data.samples[i].name)+'</button>', interval(w),
-        w.error ? "Fit failed" : fmt(w.field),fmt(finite(w.sigma)?2*w.sigma:null),fmt(w.n),fmt(w.beta),fmt(w.frac),scatValue(w) ?? "—",outcomes[i]?"Failed":"Passed",esc(outcomes[i])]};
+        w.error ? "Fit failed" : fmt(w.field),fmt(finite(w.sigma)?2*w.sigma:null),fmt(w.n),fmt(w.beta),fmt(w.frac),scatValue(w) ?? "—",fmt(w.cal),outcomes[i]?"Failed":"Passed",esc(outcomes[i])]};
     }));
   }
   filters.forEach(id => $(id).oninput = () => { batch(); persist(); });
@@ -276,9 +277,9 @@
     if(preview && !windows.some(w=>w.lower===preview.lower && w.upper===preview.upper)) preview=null;
     const chosen = preview || fits[data.index];
     $("commitRange").hidden=!preview;
-    table("candidates",["Range (°C)","Max ΔB (µT)","Neighbors","B (µT)","1σ (µT)","n","β","FRAC","SCAT"],windows.map((w,i)=>({
+    table("candidates",["Range (°C)","Max ΔB (µT)","Neighbors","B (µT)","1σ (µT)","n","β","FRAC","SCAT","CAL"],windows.map((w,i)=>({
       active:w.lower===chosen.lower && w.upper===chosen.upper,
-      cells:['<button data-index="'+i+'">'+interval(w)+'</button>',fmt(w.drift),w.neighbors,fmt(w.field),fmt(w.sigma),w.n,fmt(w.beta),fmt(w.frac),scatValue(w) ?? "—"]
+      cells:['<button data-index="'+i+'">'+interval(w)+'</button>',fmt(w.drift),w.neighbors,fmt(w.field),fmt(w.sigma),w.n,fmt(w.beta),fmt(w.frac),scatValue(w) ?? "—",fmt(w.cal)]
     })));
     Heatmap.render(current(),windows,chosen,(lo,hi)=>chooseRange(lo,hi,false),saveImage);
   }
@@ -323,15 +324,15 @@
     save(name,sep===","?"text/csv":"text/tab-separated-values","\ufeff"+rows.map(row=>row.map(cell).join(sep)).join("\r\n")+"\r\n");
   }
   $("export").onclick = () => csv("DVK-results.csv",[
-    ["specimen","lab_uT","lower_C","upper_C","B_RESET_uT","2sigma_uT","n","beta","FRAC","q","f","g","SCAT","slope","GAP_MAX","ignored_checks","error","demo","outcome","reason","rules"],
+    ["specimen","lab_uT","lower_C","upper_C","B_RESET_uT","2sigma_uT","n","beta","FRAC","q","f","g","SCAT","slope","GAP_MAX","ignored_checks","error","demo","outcome","reason","rules","CAL"],
     ...visible.map(i=>{
       const s=data.samples[i],w=fits[i];
-      return [s.name,s.lab,w.lower,w.upper,w.field,finite(w.sigma)?2*w.sigma:null,w.n,w.beta,w.frac,w.q,w.f,w.g,w.scat,w.slope,w.gapMax,s.ignoredChecks,w.error,data.demo,outcomes[i]?"Failed":"Passed",outcomes[i],JSON.stringify(readRules().rules)];
+      return [s.name,s.lab,w.lower,w.upper,w.field,finite(w.sigma)?2*w.sigma:null,w.n,w.beta,w.frac,w.q,w.f,w.g,w.scat,w.slope,w.gapMax,s.ignoredChecks,w.error,data.demo,outcomes[i]?"Failed":"Passed",outcomes[i],JSON.stringify(readRules().rules),w.cal];
     })
   ]);
   $("saveWindows").onclick = () => csv("DVK-ranges.csv",[
-    ["specimen","lower_C","upper_C","B_RESET_uT","1sigma_uT","n","beta","FRAC","q","max_delta_B_uT","neighbors","demo","SCAT","SCAT_beta"],
-    ...windows.map(w=>[current().name,w.lower,w.upper,w.field,w.sigma,w.n,w.beta,w.frac,w.q,w.drift,w.neighbors,data.demo,scatValue(w),w.scatBeta])
+    ["specimen","lower_C","upper_C","B_RESET_uT","1sigma_uT","n","beta","FRAC","q","max_delta_B_uT","neighbors","demo","SCAT","SCAT_beta","CAL"],
+    ...windows.map(w=>[current().name,w.lower,w.upper,w.field,w.sigma,w.n,w.beta,w.frac,w.q,w.drift,w.neighbors,data.demo,scatValue(w),w.scatBeta,w.cal])
   ]);
 
   $("jumpBatch").onclick = () => {
@@ -356,7 +357,7 @@
   const plotKeys=Object.keys(Projects.styles);
   const summary=(i)=>Exports.values(data.samples[i],fits[i]);
   const fieldKeys=["specimen_name","lowerTemp","upperTemp","B_reset","B_resetsigma_2x","RESETlabB","n",
-    "R1mad_free","R1dang","R2mad_free","R2dang","beta","frac","q","f","g","gap_max","scat"];
+    "R1mad_free","R1dang","R2mad_free","R2dang","beta","frac","q","f","g","gap_max","scat","cal"];
   const extraFields={fvds:"f_vds",k_prime:"k′",kbanc:"Slope",addk:"HT slope",k_addk_ratio:"Slope/HT slope"};
   const fields=Object.assign(Object.fromEntries(fieldKeys.map((k,i)=>[k,Exports.headings[i]])),extraFields);
   delete fields.specimen_name;

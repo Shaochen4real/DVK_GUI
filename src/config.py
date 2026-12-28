@@ -239,7 +239,8 @@ class LayoutConfig:
         r"$NRM DANG:$",
         r"$B_{Input} (μT):$",
         r"$CoRM MAD:$",
-        r"$CoRM DANG:$"
+        r"$CoRM DANG:$",
+        "CAL:"
     ]
     
     TOP_PARAMETER_ATTRS=[
@@ -248,7 +249,8 @@ class LayoutConfig:
         "R1dang",
         "RESETlabB",
         "R2mad_free",
-        "R2dang"
+        "R2dang",
+        "cal"
     ]
     
     SIDE_PARAMETER_LABELS=[

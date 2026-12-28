@@ -21,6 +21,7 @@ class Window:
     drift: float | None = None
     neighbors: int = 0
     scat: int | None = None
+    cal: float | None = None
 
 
 def shared_steps(specimen):
@@ -53,7 +54,7 @@ def scan_windows(specimen):
             yield Window(low, high, j - i + 1, trial.n, float(trial.B_reset),
                          _finite(trial.B_resetsigma), _finite(trial.beta),
                          _finite(trial.frac), _finite(trial.q),
-                         scat=None if trial.scat is None else int(trial.scat))
+                         scat=None if trial.scat is None else int(trial.scat), cal=_finite(trial.cal))
 
 
 def rank_windows(steps, windows):

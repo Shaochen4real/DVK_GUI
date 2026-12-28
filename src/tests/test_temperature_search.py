@@ -101,6 +101,7 @@ def test_dialog_filters_clicks_and_exports(specimen, tmp_path, monkeypatch):
     assert rows[0]["Specimen"] == "S01"
     assert float(rows[0]["SCAT β"]) == .1
     assert int(rows[0]["SCAT (1/0)"]) == dialog.visible_windows[0].scat
+    assert float(rows[0]["CAL"]) == dialog.visible_windows[0].cal
     assert float(rows[0]["Max ΔB (µT)"]) == dialog.visible_windows[0].drift
     path = tmp_path / "heatmap.png"
     dialog._save_map()

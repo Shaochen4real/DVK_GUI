@@ -40,10 +40,10 @@
     return Projects.zip(entries.map(([name,s])=>[name,encode(s)]));
   }
   const headings=["Specimen","Lower (°C)","Upper (°C)","Paleointensity (μT)","2σ (μT)","B_Input (μT)","n",
-    "NRM MAD (°)","NRM DANG (°)","CoRM MAD (°)","CoRM DANG (°)","β","FRAC","q","f","g","GAP_max","SCAT (1/0)"];
+    "NRM MAD (°)","NRM DANG (°)","CoRM MAD (°)","CoRM DANG (°)","β","FRAC","q","f","g","GAP_max","SCAT (1/0)","CAL"];
   function values(s,w) {
     return [s.name,w.lower,w.upper,w.field,Number.isFinite(w.sigma)?2*w.sigma:null,s.lab,w.n,
-      w.R1mad_free,w.R1dang,w.R2mad_free,w.R2dang,w.beta,w.frac,w.q,w.f,w.g,w.gapMax,w.scat];
+      w.R1mad_free,w.R1dang,w.R2mad_free,w.R2dang,w.beta,w.frac,w.q,w.f,w.g,w.gapMax,w.scat,w.cal];
   }
   function stems(names) {
     const used=new Set(["specimen summary.xlsx"]);

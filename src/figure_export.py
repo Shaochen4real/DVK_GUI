@@ -142,6 +142,7 @@ def _write_summary(folder, data, exported, titles):
         ("CoRM MAD (°)", "R2mad_free"), ("CoRM DANG (°)", "R2dang"),
         ("β", "beta"), ("FRAC", "frac"), ("q", "q"), ("f", "f"),
         ("g", "g"), ("GAP_max", "gap_max"), ("SCAT (1/0)", "scat"),
+        ("CAL", "cal"),
     )
     headers = ["Specimen", *(label for label, _ in fields),
                *(FIGURE_LABELS.get(t, t) for t in titles)]

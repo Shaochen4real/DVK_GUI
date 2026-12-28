@@ -184,6 +184,7 @@ class ExportManager:
         ('Slop','kbanc'),
         ('HTslop','addk'),
         ('Slop/HTslop','k_addk_ratio'),
+        ('CAL','cal'),
     ]
     
     def __init__(self,resetclass):

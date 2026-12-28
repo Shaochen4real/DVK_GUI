@@ -6,6 +6,49 @@ from types import SimpleNamespace
 from .test_reset_workflow import dataset
 
 
+def test_cal_in_results_and_exported_tables(dataset, tmp_path):
+    import numpy as np
+    import pandas as pd
+    import pytest
+    from openpyxl import load_workbook
+    from PySide6.QtWidgets import QApplication
+    from config import LayoutConfig
+    from data_tab import DataTab
+    from figure_export import _write_summary
+    from menu_manager import ExportManager
+
+    app = QApplication.instance() or QApplication([])
+    tab = DataTab(None)
+    sample = tab.current_specimen = dataset["S01"]["S01"]
+    output = ExportManager(dataset)
+    field = tab.filter_inputs[LayoutConfig.TOP_PARAMETER_ATTRS.index("cal")]
+    try:
+        grid = field.parentWidget().layout()
+        assert grid.itemAtPosition(2, 1).widget() is field
+        sample.REchange_temp(100, 400)
+        tab.update_parameters_from_resetdata()
+        expected = np.corrcoef(sample.select_reset_arai_x, sample.select_reset_arai_y)[0, 1] ** 2
+        assert expected == pytest.approx(.9991879508252317)
+        assert sample.cal == pytest.approx(expected) and field.text() == "0.9992"
+        path = tmp_path / "results.csv"
+        output.export_to_csv(path, output.collect_export_data())
+        assert pd.read_csv(path).iloc[0]["CAL"] == pytest.approx(expected, abs=1e-12)
+        title = LayoutConfig.PLOT_TITLES[0]
+        _write_summary(tmp_path, dataset, {"S01": {title: "S01.svg"}}, [title])
+        book = load_workbook(tmp_path / "Specimen Summary.xlsx")
+        sheet = book.active
+        col = [cell.value for cell in sheet[1]].index("CAL") + 1
+        assert sheet.cell(2, col).value == pytest.approx(expected, abs=1e-12)
+        assert sheet.cell(2, col+1).hyperlink.target == "S01.svg"
+        book.close()
+        sample.REchange_temp(100, 200)
+        tab.update_parameters_from_resetdata()
+        assert sample.cal is None and field.text() == "--"
+        assert output.collect_export_data().iloc[0]["CAL"] == ""
+    finally:
+        tab.close()
+
+
 def test_batch_selection_and_output_names(tmp_path, monkeypatch):
     from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QApplication, QFileDialog, QMainWindow, QMessageBox
