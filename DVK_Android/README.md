@@ -6,7 +6,7 @@
 
 <p align="center">
   Offline paleointensity analysis from paired RESET demagnetization measurements<br>
-  <a href="https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.1.2/DVK_GUI_1.1.2_Android.apk"><strong>Download Android APK · v1.1.2</strong></a>
+  <a href="https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.2.0/DVK_GUI_1.2.0_Android.apk"><strong>Download Android APK · v1.2.0</strong></a>
   · <a href="../examples/">Example data</a>
   · <a href="../README.md">Desktop guide</a>
 </p>
@@ -87,7 +87,7 @@ Each specimen needs at least three temperatures shared by both rounds. The mobil
 
 ## Export figures and results
 
-1. Tap **Export Data → Export Figures**. All specimens and all six plots are checked initially. Use **None** and then check the items you want for a smaller export.
+1. Tap **Export Data → Export Figures**. All specimens and all six plots are checked initially. Use **None** and then check the items you want for a smaller export. To save one image per specimen, clear the figure list with **None** and select **All six plots (3 rows × 2 columns)**. The rows show RESET and moment versus temperature, both Zijderveld plots, then both equal-area plots. You can also select individual plots alongside the combined image.
 2. Choose PNG (default), PDF, SVG, TIFF or JPEG. Tap **Save ZIP** and choose a destination in the Android file picker.
 3. Extract the ZIP and open **Specimen Summary.xlsx**. Each row contains the specimen, temperature interval, paleointensity, 2σ uncertainty, laboratory field, directional statistics, fit quality and links to the images.
 

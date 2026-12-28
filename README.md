@@ -14,9 +14,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.1.2/DVK_GUI_Setup_1.1.2_x64.exe"><strong>Download for Windows x64</strong></a>
-  · <a href="https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.1.2/DVK_GUI_1.1.2_Android.apk"><strong>Download for Android</strong></a>
-  · <a href="https://github.com/Shaochen4real/DVK_GUI/releases/tag/v1.1.2">All v1.1.2 downloads</a>
+  <a href="https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.2.0/DVK_GUI_Setup_1.2.0_x64.exe"><strong>Download for Windows x64</strong></a>
+  · <a href="https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.2.0/DVK_GUI_1.2.0_Android.apk"><strong>Download for Android</strong></a>
+  · <a href="https://github.com/Shaochen4real/DVK_GUI/releases/tag/v1.2.0">All v1.2.0 downloads</a>
   · <a href="examples/">Example data</a>
 </p>
 
@@ -33,24 +33,24 @@ DVK GUI estimates paleointensity from two rounds of RESET measurements. Inspect 
 
 ## Install
 
-Download the package for your system from [Releases](https://github.com/Shaochen4real/DVK_GUI/releases). Desktop packages include Python. The screenshots below show the v1.1.2 desktop app. See the [Android guide](DVK_Android/README.md) for phone and tablet controls.
+Download the package for your system from [Releases](https://github.com/Shaochen4real/DVK_GUI/releases). Desktop packages include Python. The screenshots below show the v1.2.0 desktop app. See the [Android guide](DVK_Android/README.md) for phone and tablet controls.
 
 | System | Package | How to start |
 | --- | --- | --- |
-| Windows x64 | [Setup executable](https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.1.2/DVK_GUI_Setup_1.1.2_x64.exe) | Run the installer, then open **DVK GUI** from the Start menu. |
-| Android 8.0 or later | [Signed APK](https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.1.2/DVK_GUI_1.1.2_Android.apk) | Open the APK on your device. See the [Android installation guide](DVK_Android/release/INSTALL.txt). |
-| Apple Silicon, macOS 14 or later | [ARM64 ZIP](https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.1.2/DVK_GUI_1.1.2_macOS_arm64.zip) | Extract with Finder and drag **DVK GUI.app** to Applications. |
-| Intel Mac, macOS 14 or later | [Intel ZIP](https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.1.2/DVK_GUI_1.1.2_macOS_x86_64.zip) | Extract with Finder and drag the app to Applications. |
-| Intel Mac, macOS 12 or 13 | [Monterey-compatible ZIP](https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.1.2/DVK_GUI_1.1.2_macOS12_x86_64.zip) | Use this Intel build on older systems. |
-| Linux x86-64 | [Debian package](https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.1.2/DVK_GUI_1.1.2_linux_x86_64.deb) or [portable archive](https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.1.2/DVK_GUI_1.1.2_linux_x86_64.tar.gz) | On a compatible Debian-based desktop, run `sudo apt install ./DVK_GUI_1.1.2_linux_x86_64.deb` and start `dvk-gui`. For the archive, extract it and run `./DVK_GUI/DVKGUI`. |
+| Windows x64 | [Setup executable](https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.2.0/DVK_GUI_Setup_1.2.0_x64.exe) | Run the installer, then open **DVK GUI** from the Start menu. |
+| Android 8.0 or later | [Signed APK](https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.2.0/DVK_GUI_1.2.0_Android.apk) | Open the APK on your device. See the [Android installation guide](DVK_Android/release/INSTALL.txt). |
+| Apple Silicon, macOS 14 or later | [ARM64 ZIP](https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.2.0/DVK_GUI_1.2.0_macOS_arm64.zip) | Extract with Finder and drag **DVK GUI.app** to Applications. |
+| Intel Mac, macOS 14 or later | [Intel ZIP](https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.2.0/DVK_GUI_1.2.0_macOS_x86_64.zip) | Extract with Finder and drag the app to Applications. |
+| Intel Mac, macOS 12 or 13 | [Monterey-compatible ZIP](https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.2.0/DVK_GUI_1.2.0_macOS12_x86_64.zip) | Use this Intel build on older systems. |
+| Linux x86-64 | [Debian package](https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.2.0/DVK_GUI_1.2.0_linux_x86_64.deb) or [portable archive](https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.2.0/DVK_GUI_1.2.0_linux_x86_64.tar.gz) | On a compatible Debian-based desktop, run `sudo apt install ./DVK_GUI_1.2.0_linux_x86_64.deb` and start `dvk-gui`. For the archive, extract it and run `./DVK_GUI/DVKGUI`. |
 
-The v1.1.2 Mac packages lack Apple Developer ID signing and notarization. If your system blocks the app, you can [run from source](#run-from-source). The Linux portable build still needs desktop libraries listed in its `README.txt`. To check a download, compare its SHA-256 digest with [SHA256SUMS.txt](https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.1.2/SHA256SUMS.txt).
+The v1.2.0 Mac packages lack Apple Developer ID signing and notarization. If your system blocks the app, you can [run from source](#run-from-source). The Linux portable build still needs desktop libraries listed in its `README.txt`. To check a download, compare its SHA-256 digest with [SHA256SUMS.txt](https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.2.0/SHA256SUMS.txt).
 
 Open **Help → Help** for this guide. **Help → About This App** shows your installed version, paper references and an offline quick start. Opening the dialog checks GitHub for the latest stable release. You can retry the check or open the release page to download an update.
 
 ## First analysis
 
-Use the synthetic specimen **S01** to reproduce the opening figure. Download the [v1.1.2 source ZIP](https://github.com/Shaochen4real/DVK_GUI/archive/refs/tags/v1.1.2.zip), extract it, and open the `examples` folder. If you already have the repository, the same files are in [examples](examples/).
+Use the synthetic specimen **S01** to reproduce the opening figure. Download the [v1.2.0 source ZIP](https://github.com/Shaochen4real/DVK_GUI/archive/refs/tags/v1.2.0.zip), extract it, and open the `examples` folder. If you already have the repository, the same files are in [examples](examples/).
 
 1. Open **File → Read Data**. Choose [R1.csv](examples/R1.csv) for Round 1, [R2.csv](examples/R2.csv) for Round 2, and [lab_field.csv](examples/lab_field.csv) for the laboratory field.
 2. Click **Process Data**. The first specimen appears automatically. For larger datasets, use the arrows beside **Current Specimen** to move through the list, or select a specimen directly. Each specimen keeps its own temperature range.
@@ -84,7 +84,7 @@ Prepare two measurement tables and one laboratory field table. Use CSV, tab-deli
 | `dec_s`, `inc_s` | Both rounds | Specimen declination and inclination in degrees | 25.8, 46.2 |
 | `lab_f` | Laboratory field table | Applied laboratory field in µT | 50 |
 
-**Supply all three files in the v1.1.2 import dialog.** The round examples also contain `lab_f`, but the importer takes the field from the separate table. Give each specimen one field row. If the same identifier appears twice, the first entry is used.
+**Supply all three files in the v1.2.0 import dialog.** The round examples also contain `lab_f`, but the importer takes the field from the separate table. Give each specimen one field row. If the same identifier appears twice, the first entry is used.
 
 Keep specimen names identical across files. An identifier such as `S01` avoids losing leading zeros when a spreadsheet interprets a name as a number. Use **File → Data View** to inspect each loaded table. Check that the two rounds share the temperatures you want to fit.
 
@@ -171,6 +171,8 @@ In **Temperature Search**, **Max β** overrides that limit for the preview and i
 ### Batch figure export
 
 Open **Export Data → Export Figures**. By default, DVK GUI selects **all specimens**, **all six plots** and **PNG**. Adjust either list, choose PNG, PDF, SVG, TIFF or JPEG, then click **Choose folder**. Each figure uses the specimen’s current temperature range and plot style.
+
+To save one image per specimen, clear the figure list with **Clear all** and select **All six plots (3 rows × 2 columns)**. The rows show RESET and moment versus temperature, both Zijderveld plots, then both equal-area plots. You can also select individual plots alongside the combined image.
 
 <p align="center">
   <img src="docs/images/export-figures.png" width="712" alt="Export Figures with S01 and S02 selected for RESET and moment versus temperature plots, producing four PNG files">

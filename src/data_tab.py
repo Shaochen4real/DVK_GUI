@@ -2579,9 +2579,6 @@ class DataTab(QWidget):
         import matplotlib.pyplot as plt
         import ultraplot as upt
 
-        draw = (specimen._resetplot, specimen._MTchangeplot,
-                specimen.specimen1._zplot, specimen.specimen2._zplot,
-                specimen.specimen1._eqplot, specimen.specimen2._eqplot)[index]
         width, height, dpi = geometry
         options = {}
         if index >= 4:
@@ -2593,17 +2590,41 @@ class DataTab(QWidget):
         # Release pyplot's temporary manager before attaching the embedded canvas.
         plt.close(fig)
         fig.set_dpi(dpi)
+        return fig, DataTab._draw_panel(specimen, index, axes, style)
+
+    @staticmethod
+    def _draw_panel(specimen, index, axes, style):
+        draw = (specimen._resetplot, specimen._MTchangeplot,
+                specimen.specimen1._zplot, specimen.specimen2._zplot,
+                specimen.specimen1._eqplot, specimen.specimen2._eqplot)[index]
         update = draw(ax=axes, **style)
         if index < 2:
             # Long scientific-unit labels must also fit the smallest panels.
             axes.format(ticklabelsize=10, labelsize=12)
-        return fig, update
+        return update
+
+    def _build_combined_plot(self, specimen):
+        import matplotlib.pyplot as plt
+        import ultraplot as upt
+        from figure_export import FIGURE_LABELS
+
+        fig, axes = upt.subplots(nrows=3, ncols=2, figsize=(12, 18), share=False,
+                                 proj={5: 'polar', 6: 'polar'}, wspace='90pt', hspace='110pt')
+        plt.close(fig)
+        for index, axis in enumerate(axes):
+            self._draw_panel(specimen, index, axis, self._plot_style(index))
+            axis.set_title(FIGURE_LABELS[self.plot_titles[index]], fontsize=15,
+                           fontweight='bold', pad=58 if index >= 4 else 14)
+        return fig
 
     def save_specimen_plot(self, specimen, index, path):
         # Use a consistent physical size even when a panel is scrolled out of view.
         from matplotlib.backends.backend_agg import FigureCanvasAgg
 
-        fig, _ = self._build_plot(specimen, index, self._plot_style(index), (6, 6, 100))
+        if index == len(self.plot_titles):
+            fig = self._build_combined_plot(specimen)
+        else:
+            fig, _ = self._build_plot(specimen, index, self._plot_style(index), (6, 6, 100))
         FigureCanvasAgg(fig)
         try:
             fig.savefig(path, dpi=300, bbox_inches="tight")

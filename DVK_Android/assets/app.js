@@ -355,6 +355,7 @@
     ["r2-polar", "Round 2 equal-area", (s,w) => Polar.draw(s,w,2)]
   ];
   const plotKeys=Object.keys(Projects.styles);
+  const exportLabels=[...plots.map(p=>p[1]),"All six plots (3 rows × 2 columns)"];
   const summary=(i)=>Exports.values(data.samples[i],fits[i]);
   const fieldKeys=["specimen_name","lowerTemp","upperTemp","B_reset","B_resetsigma_2x","RESETlabB","n",
     "R1mad_free","R1dang","R2mad_free","R2dang","beta","frac","q","f","g","gap_max","scat","cal"];
@@ -476,13 +477,13 @@
   $("dataExport").onclick=()=>saveTable("DVK Results",[[...Exports.headings,...Object.values(extraFields),"Fit error"],
     ...fits.map((w,i)=>[...summary(i),w.fvds,w.k_prime,w.slope,w.addk,w.k_addk_ratio,w.error])]);
 
-  function choices(title,values) {
+  function choices(title,values,checkedCount=values.length) {
     const host=document.createElement("div");
     host.innerHTML='<div class="row spread"><strong></strong><div><button>All</button> <button>None</button></div></div><div class="checks"></div>';
     host.querySelector("strong").textContent=title;
     const boxes=values.map((value,i)=>{
       const label=document.createElement("label"),box=document.createElement("input");
-      box.type="checkbox"; box.checked=true; box.value=i;
+      box.type="checkbox"; box.checked=i<checkedCount; box.value=i;
       label.append(box,document.createTextNode(value));
       host.lastChild.appendChild(label);
       return box;
@@ -498,7 +499,7 @@
   $("figures").onclick=()=>{
     $("choices").replaceChildren();
     const selected=choices("Specimens",data.samples.map(s=>s.name));
-    const panels=choices("Figures",plots.map(p=>p[1]));
+    const panels=choices("Figures",exportLabels,plots.length);
     $("imageFormat").value="PNG";
     $("choices").onchange=()=>{
       const n=selected().length*panels().length;
@@ -514,7 +515,7 @@
   async function runExport(indices,panels,format) {
     const archive=Exports.archive(save);
     canceled=false; busy=true;
-    const rows=[[...Exports.headings,...panels.map(j=>plots[j][1])]];
+    const rows=[[...Exports.headings,...panels.map(j=>exportLabels[j])]];
     const stems=Exports.stems(indices.map(i=>data.samples[i].name));
     const controls=dialog.querySelectorAll("button:not(#cancelExport),input,select");
     controls.forEach(c=>c.disabled=true);
@@ -526,8 +527,10 @@
           $("fileCount").textContent=(++count)+" / "+(indices.length*panels.length)+" · "+s.name;
           await new Promise(resolve=>setTimeout(resolve,0));
           if(canceled) return;
-          const path=(panels.length>1?stem+"/":"")+stem+"_"+plotKeys[j]+"."+format;
-          const {svg}=styledPlot(s,fit,j);
+          const combined=j===plots.length;
+          const path=(panels.length>1?stem+"/":"")+stem+"_"+(combined?"Combined":plotKeys[j])+"."+format;
+          const svg=combined ? Exports.combined(plots.map((p,k)=>styledPlot(s,fit,k).svg),exportLabels)
+                             : styledPlot(s,fit,j).svg;
           archive.add(path,await Exports.image(svg,format));
           row.push({path});
         }

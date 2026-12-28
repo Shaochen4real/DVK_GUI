@@ -99,11 +99,23 @@
     }
     return bytes;
   }
+  function combined(panels,labels) {
+    // Each source SVG keeps its native 420 × 370 viewBox and uniform scale.
+    const cells=panels.map((svg,i)=>{
+      const x=i%2*420,y=Math.floor(i/2)*404;
+      return '<g transform="translate('+x+' '+y+')">'+
+        '<text x="210" y="24" text-anchor="middle" font-family="Arial, sans-serif" font-size="17" font-weight="bold">'+
+        labels[i]+'</text>'+svg.replace('<svg ','<svg y="34" width="420" height="370" ')+'</g>';
+    });
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 1212">'+
+      '<rect width="100%" height="100%" fill="white"/>'+cells.join("")+'</svg>';
+  }
   async function image(svg,format) {
     if(format==="svg") return encode(svg);
     const img=new Image(),canvas=document.createElement("canvas");
     const [,width,height]=svg.match(/viewBox="0 0 (\d+) (\d+)"/);
-    const w=canvas.width=+width*4,h=canvas.height=+height*4;
+    const scale=Math.min(4,Math.floor(4096/Math.max(width,height)));
+    const w=canvas.width=+width*scale,h=canvas.height=+height*scale;
     try {
       img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg.replace("<svg ",'<svg width="'+w+'" height="'+h+'" '));
       await img.decode();
@@ -137,5 +149,5 @@
       cancel() { if(native) Android.cancelZip(); }
     };
   }
-  root.Exports={workbook,headings,values,stems,image,archive};
+  root.Exports={workbook,headings,values,stems,combined,image,archive};
 })(globalThis);

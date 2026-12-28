@@ -69,6 +69,8 @@ def test_batch_selection_and_output_names(tmp_path, monkeypatch):
     def choose(dialog):
         assert dialog.format_box.currentText() == "PNG"
         assert dialog.summary.text() == "18 figures"
+        assert dialog.figures.items.count() == 7
+        assert dialog.figures.checked_rows() == list(range(6))
         dialog.specimens.items.item(1).setCheckState(Qt.CheckState.Unchecked)
         dialog.figures.set_all(Qt.CheckState.Unchecked)
         assert not dialog.choose.isEnabled()
@@ -100,13 +102,49 @@ def test_batch_selection_and_output_names(tmp_path, monkeypatch):
     saved.clear()
     def single(dialog):
         dialog.figures.set_all(Qt.CheckState.Unchecked)
-        dialog.figures.items.item(1).setCheckState(Qt.CheckState.Checked)
+        dialog.figures.items.item(6).setCheckState(Qt.CheckState.Checked)
         return 1
     monkeypatch.setattr(FigureExportDialog, "exec", single)
     export_figures(window)
     assert len(saved) == 3
+    assert all(index == 6 and path.name.endswith("_Combined.png") for _, index, path in saved)
     assert all(path.parent == tmp_path / "DVK Figures (2)" for _, _, path in saved)
     window.close()
+
+
+def test_combined_layout_and_zijderveld_scale(dataset, monkeypatch):
+    import numpy as np
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from PySide6.QtWidgets import QApplication
+    from data_tab import DataTab
+
+    app = QApplication.instance() or QApplication([])
+    tab = DataTab(None)
+    sample = dataset["S01"]["S01"]
+    # Exercise both tall and wide asymmetric projections.
+    for specimen, column in ((sample.specimen1, 0), (sample.specimen2, 2)):
+        points = specimen.Zplotdata.copy()
+        points[:, column] = np.linspace(-1e-4, 0, len(points))
+        monkeypatch.setattr(specimen, "Zplotdata", points)
+    fig = tab._build_combined_plot(sample)
+    try:
+        FigureCanvasAgg(fig).draw()
+        assert len(fig.axes) == 6
+        boxes = [ax.get_position() for ax in fig.axes]
+        for i in (0, 2, 4):
+            assert boxes[i].x1 < boxes[i+1].x0
+            if i:
+                assert boxes[i].y1 < boxes[i-2].y0
+        for ax in fig.axes[2:4]:
+            step = np.diff(ax.get_xticks())[0]
+            np.testing.assert_allclose(np.diff(ax.get_yticks()), step)
+            for limits, spine in ((ax.get_xlim(), "bottom"), (ax.get_ylim(), "left")):
+                np.testing.assert_allclose(np.mean(limits), np.mean(ax.spines[spine].get_bounds()), atol=1e-15)
+            origin, x, y = ax.transData.transform([(0, 0), (step, 0), (0, step)])
+            np.testing.assert_allclose(np.linalg.norm(x-origin), np.linalg.norm(y-origin))
+    finally:
+        fig.clear()
+        tab.close()
 
 
 def test_apply_selected_range_to_compatible_specimens(dataset, monkeypatch):

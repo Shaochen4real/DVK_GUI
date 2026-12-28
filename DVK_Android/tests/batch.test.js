@@ -72,6 +72,25 @@ const input = require("../assets/input.js");
       }
       console.log(format,"OK",bytes.length);
     }
+    for(const format of ["SVG","PNG"]) {
+      await page.click("#figures");
+      await page.locator("#choices button").nth(1).click();
+      await page.locator(".checks").first().locator("input").first().check();
+      await page.locator("#choices button").last().click();
+      await page.locator(".checks").last().locator("input").last().check();
+      assert.match(await page.innerText("#fileCount"),/^1 figure /);
+      await page.selectOption("#imageFormat",format);
+      const read=input.zipParts(await download("#saveFigures","combined-"+format+".zip"),128*1024*1024);
+      const image=Buffer.from(await read("S01_Combined."+format.toLowerCase()));
+      if(format==="SVG") {
+        assert.equal((image.toString().match(/viewBox="0 0 420 370"/g)||[]).length,6);
+        assert.match(image.toString(),/translate\(420 808\)/);
+      } else {
+        assert.equal(image.readUInt32BE(16),2520);
+        assert.equal(image.readUInt32BE(20),3636);
+      }
+      console.log("Combined",format,"OK",image.length);
+    }
     assert.deepEqual(errors,[]);
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1;});

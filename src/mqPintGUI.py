@@ -7,7 +7,6 @@ here add plot coordinates, drawing methods and lazy standalone figure caches.
 import numpy as np
 import ultraplot as upt
 from matplotlib import font_manager, ticker
-from matplotlib.pyplot import MultipleLocator
 import matplotlib.pyplot as plt
 
 if __package__:
@@ -311,16 +310,9 @@ class Specimen(model.Specimen):
         minY=np.min(np.minimum(0,np.minimum(self.Zplotdata[:,1],self.Zplotdata[:,2])))
         minall=min(minX,minY)
         tick_step=calculate_nice_tick_step(minall,maxall)
-        realrange=[minall-tick_step,maxall+1.5*tick_step]
-
-
         xvisrange=[minX-tick_step,maxX+tick_step]
         yvisrange=[minY-tick_step,maxY+tick_step]
-
-        setup_partial_axis(ax,x_full_range=realrange,y_full_range=realrange,
-                            x_visible_range=xvisrange,y_visible_range=yvisrange)
-        ax.xaxis.set_major_locator(MultipleLocator(tick_step))
-        ax.yaxis.set_major_locator(MultipleLocator(tick_step))
+        setup_partial_axis(ax, xvisrange, yvisrange, tick_step)
         max_exp=int(np.floor(np.log10(tick_step)))
 
         ax.format(facecolor='none',
@@ -386,6 +378,9 @@ class Specimen(model.Specimen):
             plt.close(fig)
         else:
             fig=ax.figure
+        legend_anchor = (dict(bbox_to_anchor=(0.5, 1.13), bbox_transform=ax.transAxes)
+                         if len(fig.axes) > 1 else
+                         dict(bbox_to_anchor=(0.5, 1), bbox_transform=fig.transFigure))
         marker = dict(markeredgecolor=circolor, markersize=markersize,
                       zorder=100, clip_on=False)
         downc, = ax.plot([], [], 'o', markerfacecolor=circolor, label='Down', **marker)
@@ -499,7 +494,7 @@ class Specimen(model.Specimen):
             update_fisher(dec_f, inc_f, alpha95)
             if starlabel is not None and star is not None:
                 ax.legend(handles=[star], label=starlabel, loc="upper center",
-                          bbox_to_anchor=(0.5, 1), bbox_transform=fig.transFigure,
+                          **legend_anchor,
                           ncols=2, frame=False)
 
             if fishertextloc is None:
@@ -539,10 +534,10 @@ class Specimen(model.Specimen):
         upperl=ax.scatter(0,100,marker='o',markersize=markersize+10,color='w',edgecolor='k',label='Up')
 
         if cirlabel is not None:
-            llegend=ax.legend(handles=[downc,upc],label=cirlabel,loc="upper center",bbox_to_anchor=(0.5,1),bbox_transform=fig.transFigure,ncols=2,frameon=False)
+            llegend=ax.legend(handles=[downc,upc],label=cirlabel,loc="upper center",**legend_anchor,ncols=2,frameon=False)
         else:
             if legendbool:
-                plegend=ax.legend(handles=[downl,upperl],loc="upper center",bbox_to_anchor=(0.5,1),bbox_transform=fig.transFigure,ncols=2,frameon=False)
+                plegend=ax.legend(handles=[downl,upperl],loc="upper center",**legend_anchor,ncols=2,frameon=False)
             else:
                 pass
         ax.format(
@@ -871,26 +866,19 @@ def calculate_nice_tick_step(data_min,data_max,density=0.5):
         step /= 2
 
     return step
-def setup_partial_axis(ax,x_full_range=None,y_full_range=None,x_visible_range=None,y_visible_range=None):
 
-    if x_full_range is not None:
-        ax.set_xlim(x_full_range)
-        if x_visible_range is not None:
-            class XPartialLocator(ticker.MaxNLocator):
-                def __call__(self):
-                    ticks=super().__call__()
-                    return [t for t in ticks if x_visible_range[0] <= t <= x_visible_range[1]]
-            ax.xaxis.set_major_locator(XPartialLocator())
-            ax.spines['bottom'].set_bounds(x_visible_range[0],x_visible_range[1])
 
-    if y_full_range is not None:
-
-        ax.set_ylim(y_full_range)
-        if y_visible_range is not None:
-            class YPartialLocator(ticker.MaxNLocator):
-                def __call__(self):
-                    ticks=super().__call__()
-                    return [t for t in ticks if y_visible_range[0] <= t <= y_visible_range[1]]
-            ax.yaxis.set_major_locator(YPartialLocator())
-            ax.spines['left'].set_bounds(y_visible_range[0],y_visible_range[1])
-    return ax
+def setup_partial_axis(ax, x_visible, y_visible, step):
+    """Center each projection independently while preserving a common scale."""
+    span = max(np.ptp(x_visible), np.ptp(y_visible)) + step
+    ax.set_aspect('equal', adjustable='box', anchor='C')
+    for axis, limits, spine, (low, high) in (
+        (ax.xaxis, ax.set_xlim, 'bottom', x_visible),
+        (ax.yaxis, ax.set_ylim, 'left', y_visible),
+    ):
+        center = (low + high) / 2
+        limits(center - span / 2, center + span / 2)
+        ax.spines[spine].set_bounds(low, high)
+        first = np.ceil(low / step - 1e-10)
+        last = np.floor(high / step + 1e-10)
+        axis.set_major_locator(ticker.FixedLocator(np.arange(first, last + 1) * step))

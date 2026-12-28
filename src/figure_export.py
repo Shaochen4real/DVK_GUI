@@ -16,7 +16,9 @@ from PySide6.QtWidgets import (
 from reset_metrics import is_finite_real, twice_sigma
 
 
+COMBINED = "Combined"
 FIGURE_LABELS = {
+    COMBINED: "All six plots (3 rows × 2 columns)",
     "Rresetplot": "RESET plot",
     "R1R2MTchange": "Moment vs. temperature",
     "R1zplot": "Zijderveld · Round 1",
@@ -70,6 +72,8 @@ class FigureExportDialog(QDialog):
         layout.addLayout(lists)
         self.specimens = CheckList("Specimens", names)
         self.figures = CheckList("Figures", [FIGURE_LABELS.get(t, t) for t in titles])
+        if COMBINED in titles:
+            self.figures.items.item(titles.index(COMBINED)).setCheckState(Qt.CheckState.Unchecked)
         for group in (self.specimens, self.figures):
             lists.addWidget(group)
             group.changed.connect(self.update_count)
@@ -182,7 +186,8 @@ def export_figures(window):
     tab = window.data_tab
     data = window.resetclass
     names = list(data.siteslist())
-    dialog = FigureExportDialog(names, tab.plot_titles, window)
+    titles = [*tab.plot_titles, COMBINED]
+    dialog = FigureExportDialog(names, titles, window)
     try:
         while dialog.exec():
             parent = QFileDialog.getExistingDirectory(window, "Choose a folder for DVK Figures")
@@ -215,7 +220,7 @@ def export_figures(window):
         for name, stem in zip(selected, _file_stems(selected)):
             destination = folder / stem if len(indices) > 1 else folder
             for index in indices:
-                title = tab.plot_titles[index]
+                title = titles[index]
                 path = destination / f"{stem}_{title}.{extension}"
                 progress.setLabelText(f"{saved + len(failures) + 1} of {total}   ·   {name}   ·   {title}")
                 progress.setValue(saved + len(failures))
@@ -249,7 +254,7 @@ def export_figures(window):
     message = f"Saved {saved} of {total} figures in\n{folder}"
     if exported:
         try:
-            _write_summary(folder, data, exported, [tab.plot_titles[i] for i in indices])
+            _write_summary(folder, data, exported, [titles[i] for i in indices])
             message += f"\n\nSpecimen Summary.xlsx contains {len(exported)} specimen(s)."
         except Exception as exc:
             failures.append(f"Specimen Summary.xlsx — {exc}")
