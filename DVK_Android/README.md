@@ -13,6 +13,10 @@
 
 Use DVK GUI on a phone or tablet to inspect paired measurements, choose a temperature interval for each specimen, and see how sensitive the field estimate is to either endpoint. Save a portable `.dvk` project to continue on the desktop.
 
+![DVK GUI for Android showing S01 at 100–400 °C, the RESET fit and the magnetization curves](docs/images/overview.png)
+
+*Android 1.1.2 · S01 gives **44.843 ± 1.807 µT (2σ)** over 100–400 °C. The screenshots show the bundled interface at tablet and phone widths.*
+
 ## Install
 
 Open the APK on **Android 8.0 or later**. If Android prompts you, allow your file manager to install the APK. For an upgrade, save your project first and install over the previous official version.
@@ -34,9 +38,23 @@ On first launch, the app opens **S01**, a synthetic specimen measured with a lab
 | 0–580 °C | 7 | 42.408 ± 1.237 µT |
 | 100–400 °C | 4 | 44.843 ± 1.807 µT |
 
+### Compare temperature ranges
+
 Tap **Search all ranges** to compare all 15 candidate intervals. Filter by minimum steps, neighbor count, β or FRAC. Tap a valid cell or row to update the fit. To inspect a range first, enable **Preview before applying** and confirm with **Apply preview**. Gray cells indicate unavailable ranges or missing values.
 
+<p align="center">
+  <img src="docs/images/search.png" width="640" alt="Stability map for S01 with the 100–400 °C interval outlined in orange and four neighboring fits">
+</p>
+
 The table ranks intervals by **max ΔB**, the largest absolute change in the estimate when one endpoint moves by one temperature step. A small change is easier to interpret when several neighboring intervals are available. Inspect the neighbor count, plots and fit quality together. The search table reports **1σ**, while the specimen summary shows **2σ**.
+
+### Read the equal-area plots
+
+![Round 1 and Round 2 equal-area plots with Down, Up and Fisher mean in each legend](docs/images/equal-area.png)
+
+Filled circles show downward directions and open circles show upward directions. The **star** marks the Fisher mean for the selected interval. Its fill follows the same convention. The gray region shows the 95% confidence cone.
+
+Tap **View plotted values** under either plot to see the individual measurements and the mean direction (D, I), sample count and α95. The legend stays inside the figure when you export it.
 
 ## Import your measurements
 
@@ -69,6 +87,10 @@ Each specimen needs at least three temperatures shared by both rounds. The mobil
 1. Tap **Export Data → Export Figures**. All specimens and all six plots are checked initially. Use **None** and then check the items you want for a smaller export.
 2. Choose PNG (default), PDF, SVG, TIFF or JPEG. Tap **Save ZIP** and choose a destination in the Android file picker.
 3. Extract the ZIP and open **Specimen Summary.xlsx**. Each row contains the specimen, temperature interval, paleointensity, 2σ uncertainty, laboratory field, directional statistics, fit quality and links to the images.
+
+<p align="center">
+  <img src="docs/images/export.png" width="360" alt="Export Figures on a phone with S01, all six plots and PNG selected, ready to save a ZIP with an Excel summary">
+</p>
 
 For one selected plot, the images sit beside the workbook. For two or more, each specimen has a separate folder. Keep the extracted folders and workbook together. For example, a two-plot export looks like this.
 

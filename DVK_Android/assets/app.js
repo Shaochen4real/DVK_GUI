@@ -648,14 +648,15 @@
       card.setAttribute("aria-labelledby",card.id+"-title");
       card.innerHTML='<h2 class="sr-only" id="'+card.id+'-title">'+label+'</h2>';
       try {
-        const {svg,title,legend,points}=styledPlot(s,w,index);
+        const {svg,title,legend,points,mean}=styledPlot(s,w,index);
         if (!svg) throw Error("No plot is available for this specimen.");
         const img=document.createElement("img");
         img.alt=title || label;
         img.setAttribute("aria-describedby",card.id+"-legend");
         img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
         card.appendChild(img);
-        const description=document.createElement("p");
+        const description=document.createElement("span");
+        description.className="sr-only";
         description.id=card.id+"-legend";
         description.textContent=legend;
         card.appendChild(description);
@@ -675,6 +676,12 @@
         button.onclick=()=>saveImage("DVK-"+id,card.querySelector(".oneFormat").value.toLowerCase(),svg);
         const details=card.querySelector("details");
         details.querySelector("summary").setAttribute("aria-label","View plotted values for "+label);
+        if (mean) {
+          const stats=document.createElement("p");
+          stats.textContent="Fisher mean (n = "+mean.n+") · D = "+mean.dec.toFixed(2)+
+            "° · I = "+mean.inc.toFixed(2)+"° · α95 = "+mean.alpha.toFixed(2)+"°";
+          details.querySelector("summary").after(stats);
+        }
         details.ontoggle=()=>{
           if (!details.open || !card.isConnected || $("points-"+id).hasChildNodes()) return;
           if (!points.length) {

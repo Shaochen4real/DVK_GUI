@@ -19,7 +19,8 @@ for (const [round,lower,upper,n,d,i,a] of [
   close(mean.dec,d);
   close(mean.inc,i);
   close(mean.alpha,a);
-  assert.ok(svg.includes("Fisher Mean Down"));
+  assert.equal(svg.match(/Fisher Mean Down/g).length,2);
+  assert.match(svg,/>Fisher mean<\/text>/);
   assert.ok(!/NaN|Infinity|undefined/.test(svg));
   for (const angle of [0,90,180,270]) assert.ok(svg.includes(">"+angle+"°<"));
 }
@@ -28,10 +29,11 @@ const r1 = [{t:0,v:[1,0,0]}, {t:1,v:[1,0,-0.05]}, {t:2,v:[0,0,0]}];
 const mixed = Polar.draw({r1},{lower:0,upper:2},1);
 assert.deepEqual(mixed.points.map(p=>p.name),["Down","Up"]);
 assert.match(mixed.svg,/cx="210" cy="75"/);
-assert.match(mixed.svg,/Fisher Mean Up/);
+assert.equal(mixed.svg.match(/Fisher Mean Up/g).length,2);
+assert.match(mixed.svg,/>Fisher mean<\/text>/);
 assert.equal(mixed.svg.split('<polygon fill="gray"').length-1,2);
 const empty = Polar.draw({r1},{lower:2,upper:3},1);
 assert.equal(empty.mean,null);
 assert.deepEqual(empty.points,[]);
-assert.doesNotMatch(empty.svg,/<polygon|<polyline/);
+assert.doesNotMatch(empty.svg,/<polygon|<polyline|>Fisher mean</);
 console.log("Equal-area projection, hemisphere and desktop Fisher comparisons passed");

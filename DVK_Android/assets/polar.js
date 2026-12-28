@@ -61,15 +61,21 @@
       (inc<0 ? "white" : "black")+'"><title>'+label+'</title></circle>';
   }
 
-  function star(mean) {
-    if (!mean) return "";
-    const [x,y] = project(mean.dec,mean.inc), vertices = [];
+  function star(x,y,inc) {
+    const vertices = [];
     for (let j=0; j<10; j++) {
       const r = j%2 ? 3.7 : 9, a = j*Math.PI/5;
       vertices.push(fmt(x+r*Math.sin(a))+","+fmt(y-r*Math.cos(a)));
     }
-    return '<polygon stroke="black" stroke-width="1" fill="'+(mean.inc<0 ? "white" : "black")+
-      '" points="'+vertices.join(" ")+'"><title>Fisher Mean '+(mean.inc<0 ? "Up" : "Down")+'</title></polygon>';
+    return '<polygon stroke="black" stroke-width="1" fill="'+(inc<0 ? "white" : "black")+
+      '" points="'+vertices.join(" ")+'"><title>Fisher Mean '+(inc<0 ? "Up" : "Down")+'</title></polygon>';
+  }
+
+  function legendRow(mean) {
+    const directions = circle(94,36,1,"Down",5)+'<text x="127" y="41">Down</text>'+
+      circle(167,36,-1,"Up",5)+'<text x="190" y="41">Up</text>';
+    if (!mean) return '<g transform="translate(64 0)">'+directions+'</g>';
+    return directions+star(228,36,mean.inc)+'<text x="287" y="41">Fisher mean</text>';
   }
 
   function grid() {
@@ -104,12 +110,11 @@
       'font-family="Arial, sans-serif" font-style="normal" font-size="15" text-anchor="middle" fill="black">'+
       '<title>'+title+'</title><desc>'+legend+'</desc><rect width="420" height="370" fill="white"/>'+
       '<text x="14" y="24" text-anchor="start" font-size="18" font-weight="bold">'+title+'</text>'+
-      circle(154,36,1,"Down",5)+'<text x="186" y="41">Down</text>'+
-      circle(238,36,-1,"Up",5)+'<text x="261" y="41">Up</text>'+grid()+
+      legendRow(mean)+grid()+
       (points.length>1 ? '<polyline stroke="black" stroke-width="1.4" stroke-dasharray="6 3" fill="none" points="'+
         coords.map(p => p.join(",")).join(" ")+'"/>' : "")+
       points.map((p,j) => circle(...coords[j],p.y,p.t+" °C, D = "+p.x.toFixed(2)+"°, I = "+p.y.toFixed(2)+"°")).join("")+
-      regions(mean)+star(mean)+'</svg>';
+      regions(mean)+(mean ? star(...project(mean.dec,mean.inc),mean.inc) : "")+'</svg>';
     return {svg,points,title,legend,mean};
   }
 
