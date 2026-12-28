@@ -15,6 +15,17 @@ import spdipr
 from numpy_utils import linregress
 
 
+def test_horizontal_moment_loss_recovers_lab_field(tmp_path):
+    path = tmp_path / "horizontal.csv"
+    pd.DataFrame({
+        "specimen": "S01", "treatment": [0, 100, 200, 300], "treatment_type": "T",
+        "moment": [1, 1, .75, .5], "lab_f": 50, "dec_s": 0, "inc_s": 0,
+    }).to_csv(path, index=False)
+    sample = mq.load_reset(str(path), str(path))["S01"]["S01"]
+    np.testing.assert_allclose(sample.reset_arai_x / sample.R2TTRM, [0, 0, .25, .5])
+    assert sample.B_reset == pytest.approx(50)
+
+
 def test_single_step_is_rejected_before_changing_specimen_bounds():
     sample = mq.Specimen.__new__(mq.Specimen)
     sample.specimen_name = "S01"

@@ -93,8 +93,7 @@
       const induced = explicit && t ? group.i.get(t) : initial;
       if (!induced) fail(label + " is missing in-field step " + t + ".1");
       const delta = induced.v.map((a,j) => a-v[j]);
-      // Match sortarai's zero vertical-component convention.
-      const x = delta[2] === 0 ? 0 : Math.hypot(...delta);
+      const x = Math.hypot(...delta);
       return {t,x,y,v};
     });
   }

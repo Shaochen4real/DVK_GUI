@@ -4,6 +4,7 @@ const test = require("node:test");
 const {readFileSync} = require("node:fs");
 const {join} = require("node:path");
 const input = require("../assets/input.js");
+const engine = require("../assets/engine.js");
 const read = file => readFileSync(join(__dirname,"../../examples",file),"utf8");
 const a = read("R1.csv"), b = read("R2.csv");
 
@@ -12,6 +13,15 @@ test("embedded example matches both project CSVs and laboratory field file", () 
   assert.deepEqual(samples,input.demo());
   assert.equal(samples[0].lab,50);
   assert.ok(Math.abs(samples[0].r2[3].x - 4.516956514816136e-7) < 1e-18);
+});
+
+test("horizontal moment loss recovers the laboratory field", () => {
+  const csv = "specimen,treatment,treatment_type,moment,lab_f,dec_s,inc_s\n" +
+    [1,1,.75,.5].map((m,i) => `S01,${100*i},T,${m},50,0,0`).join("\n");
+  const [sample] = input.parse(csv,csv);
+  const expected = [0,0,.25,.5];
+  sample.r2.forEach(({x},i) => assert.ok(Math.abs(x/sample.r2[0].y - expected[i]) < 1e-12));
+  assert.ok(Math.abs(engine.fit(sample).field - 50) < 1e-10);
 });
 
 test("BOM, quoted identifiers, tab and semicolon delimiters, file API", async () => {

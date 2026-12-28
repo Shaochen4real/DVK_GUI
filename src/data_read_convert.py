@@ -1085,10 +1085,9 @@ def sortarai(datablock,s,Zdiff,**kwargs):
             istr=float(irec[momkey])
             X=dir2cart([idec,iinc,istr])
             BL=dir2cart([dec,inc,str])
-            I=[]
-            for c in range(3):
-                I.append((X[c] - BL[c]))
-            if I[2] != 0:
+            I=X-BL
+            # A horizontal difference still contributes to the full vector magnitude.
+            if I[2] != 0 or (not Zdiff and np.any(I[:2])):
                 iDir=cart2dir(I)
                 if csd_key not in rec.keys():
                     isig= np.radians(2)*np.sqrt(3)/np.sqrt(2)*str
