@@ -62,7 +62,7 @@ def build(work, output, archive):
     wheels = work / "wheels"
     subprocess.run(["uv", "pip", "install", "--python-version", "3.12", "--target", str(wheels),
                     "--only-binary", ":all:", "--link-mode", "copy", "-r",
-                    str(ROOT / "scripts/requirements-linux.txt")], check=True)
+                    str(ROOT / "scripts/requirements-bundle.txt")], check=True)
     shutil.copytree(wheels, site, dirs_exist_ok=True, symlinks=True,
                     ignore=shutil.ignore_patterns(".lock", "__pycache__", "*.pyc"))
     for source in [*(ROOT / "src").glob("*.py"), ROOT / "icon/DVKlogo.png",

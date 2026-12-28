@@ -7,7 +7,7 @@
 <p align="center">
   Offline paleointensity analysis from paired RESET demagnetization measurements<br>
   <a href="https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.1.2/DVK_GUI_1.1.2_Android.apk"><strong>Download Android APK · v1.1.2</strong></a>
-  · <a href="release/examples/">Example data</a>
+  · <a href="../examples/">Example data</a>
   · <a href="../README.md">Desktop guide</a>
 </p>
 
@@ -62,9 +62,9 @@ Tap **Import data**, select the files below, then tap **Analyze**. Save the curr
 
 | File | What to supply |
 | --- | --- |
-| [Round 1](release/examples/R1.csv) | First measurement round |
-| [Round 2](release/examples/R2.csv) | Second round with matching specimen names |
-| [Lab field](release/examples/lab_field.csv) | One positive field in µT per specimen. Optional when both rounds include `lab_f`. |
+| [Round 1](../examples/R1.csv) | First measurement round |
+| [Round 2](../examples/R2.csv) | Second round with matching specimen names |
+| [Lab field](../examples/lab_field.csv) | One positive field in µT per specimen. Optional when both rounds include `lab_f`. |
 
 Use the example headers in each measurement file. For example, the first row of Round 1 is
 

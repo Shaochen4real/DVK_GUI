@@ -213,7 +213,7 @@ python -m src
 ### Tests
 
 ```sh
-python -m pip install -r requirements-test.txt
+python -m pip install -r requirements.txt "pytest>=8" "hypothesis>=6"
 python -m pytest src/tests
 ```
 
@@ -222,6 +222,16 @@ python -m pytest src/tests
 Use 64-bit Python and Inno Setup 6. Set the release version in [installer.iss](installer.iss), then run the following in the activated PowerShell session. The installer is written to `dist/`.
 
 ```powershell
-python -m pip install -r requirements-windows-build.txt
+python -m pip install -r requirements.txt "PyInstaller>=6.10,<7" "Pillow>=10"
 .\scripts\package_windows.ps1
+```
+
+### Other builds
+
+The [Linux](scripts/package_linux.py) and [macOS](scripts/package_macos.py) packaging scripts use `uv` and share [pinned dependencies](scripts/requirements-bundle.txt) for the bundled Python runtime.
+
+For the optional Nuitka builds ([Windows](scripts/build.ps1) or [macOS](scripts/build_mac.sh)), install the build tools first.
+
+```sh
+python -m pip install -r requirements.txt "nuitka>=2.0" "zstandard>=0.21.0" "ordered-set>=4.1.0"
 ```

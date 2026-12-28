@@ -19,7 +19,8 @@ with ZipFile(apk.with_suffix('.zip')) as bundle:
     files = {f.filename for f in bundle.infolist() if not f.is_dir()}
     assert files == expected, files
     for name in files:
-        assert bundle.read(name) == (release / name).read_bytes(), name
+        base = root.parent if name.startswith('examples/') else release
+        assert bundle.read(name) == (base / name).read_bytes(), name
 with ZipFile(apk) as app:
     assert app.testzip() is None
     assert app.read('classes.dex').startswith(b'dex\n')

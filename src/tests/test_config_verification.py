@@ -23,28 +23,14 @@ class TestTopParameterLabels:
     Requirements: 1.1, 2.1
     """
     
-    def test_b_reset_label_present(self):
-        """Verify B_reset label is present in TOP_PARAMETER_LABELS.
-        
-        Requirements: 1.1
-        """
-        labels = LayoutConfig.TOP_PARAMETER_LABELS
-        # Check that the B_reset label is present
-        b_reset_label = labels[0]
-        assert "B_{reset}" in b_reset_label or "B_reset" in b_reset_label, \
-            f"Expected B_reset label in position 0, got: {b_reset_label}"
-    
-    def test_b_lab_label_present(self):
-        """Verify B_lab label is present in TOP_PARAMETER_LABELS.
-        
-        Requirements: 2.1
-        """
-        labels = LayoutConfig.TOP_PARAMETER_LABELS
-        # Check that B_lab label is present (should be in row 2, first column)
-        b_lab_label = labels[3]  # Index 3 is row 2, column 1
-        assert "B_{lab}" in b_lab_label or "B_lab" in b_lab_label, \
-            f"Expected B_lab label in position 3, got: {b_lab_label}"
-    
+    def test_paleointensity_label(self):
+        assert LayoutConfig.TOP_PARAMETER_LABELS[0] == "Paleointensity (μT):"
+        assert LayoutConfig.TOP_PARAMETER_ATTRS[0] == "B_reset_formatted"
+
+    def test_input_field_label(self):
+        assert LayoutConfig.TOP_PARAMETER_LABELS[3] == r"$B_{Input} (μT):$"
+        assert LayoutConfig.TOP_PARAMETER_ATTRS[3] == "RESETlabB"
+
     def test_top_parameter_labels_count(self):
         """Verify TOP_PARAMETER_LABELS has exactly 6 labels (2 rows x 3 columns)."""
         labels = LayoutConfig.TOP_PARAMETER_LABELS

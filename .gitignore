@@ -6,9 +6,6 @@
 !/LICENSE
 !/installer.iss
 !/requirements.txt
-!/requirements-build.txt
-!/requirements-test.txt
-!/requirements-windows-build.txt
 
 # Screenshots and lab artwork used in the README
 !/docs/
@@ -32,7 +29,7 @@
 !/scripts/*.ps1
 !/scripts/*.sh
 !/scripts/*.spec
-!/scripts/requirements-*.txt
+!/scripts/requirements-bundle.txt
 /scripts/*lassen*.py
 !/.github/
 /.github/*
@@ -45,7 +42,7 @@
 !/icon/
 /icon/*
 !/icon/DVKlogo.*
-!/icon/PPMLlogo.*
+!/icon/PPMLlogo.png
 !/examples/
 /examples/*
 !/examples/R1.csv

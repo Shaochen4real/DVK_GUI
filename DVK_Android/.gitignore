@@ -8,9 +8,6 @@ __pycache__/
 /preview/
 /release/*
 !/release/INSTALL.txt
-!/release/examples/
-/release/examples/*
-!/release/examples/*.csv
 *.dpapi
 *.keystore
 *.apk

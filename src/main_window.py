@@ -1,6 +1,6 @@
 from PySide6.QtWidgets import (
-    QMainWindow,QWidget,QVBoxLayout,# QTabWidget,
-    QMessageBox,QFileDialog
+    QMainWindow,QWidget,QVBoxLayout,
+    QMessageBox
 )
 from PySide6.QtCore import QSettings
 from branding import application_icon
@@ -13,7 +13,7 @@ logger=logging.getLogger(__name__)
 
 
 class MainWindow(QMainWindow):
-    """Main application window containing data view and sample selection tabs""" 
+    """Main application window for specimen analysis."""
     def __init__(self):
         super().__init__()
         self.config=LayoutConfig()
@@ -58,12 +58,6 @@ class MainWindow(QMainWindow):
 
         self.data_tab=DataTab(self)
 
-        self.selection_tab=None
-        # self.selection_tab=SelectionTab(self)
-        # self.tab_widget.addTab(self.selection_tab,"Sample Selection")
-        
-        # Add data_tab directly to main layout (no tab widget)
-        # main_layout.addWidget(self.tab_widget,1)
         main_layout.addWidget(self.data_tab,1)
 
         self.update_status_display()
@@ -104,8 +98,6 @@ class MainWindow(QMainWindow):
             self.restoreState(window_state)
         if hasattr(self,'data_tab'):
             self.data_tab.restore_state(self.settings)
-        if getattr(self,'selection_tab',None):
-            self.selection_tab.restore_state(self.settings)
 
     def save_settings(self):
         """Persist window geometry and child widget state"""
@@ -113,8 +105,6 @@ class MainWindow(QMainWindow):
         self.settings.setValue("ui/windowState",self.saveState())
         if hasattr(self,'data_tab'):
             self.data_tab.save_state(self.settings)
-        if getattr(self,'selection_tab',None):
-            self.selection_tab.save_state(self.settings)
 
     def closeEvent(self,event):
         """Ensure state is saved on exit"""
@@ -124,42 +114,3 @@ class MainWindow(QMainWindow):
             return
         self.save_settings()
         super().closeEvent(event)
-
-    def on_selection_changed(self,selected_items):
-
-        pass
-
-    def load_data(self):
-
-        if hasattr(self,'menu_manager'):
-            self.menu_manager.refresh_style_menu()
-
-    def load_redo_data(self):
-        if hasattr(self,'menu_manager'):
-            self.menu_manager.refresh_style_menu()
-    
-
-    def _on_data_view(self):
-        """Handle data view button click - show data in a dialog"""
-        from data_view_dialog import DataViewDialog
-        
-        if not hasattr(self,'imported_data'):
-            self.statusBar().showMessage("No data imported yet",3000)
-            return
-
-        dialog=DataViewDialog(self.imported_data,self.imported_file_path,self)
-        dialog.exec()
-    
-    def _on_map_data(self):
-        """Handle map data button click - open column mapping dialog"""
-        from data_mapping_dialog import DataMappingDialog
-        
-        if not hasattr(self,'imported_data'):
-            self.statusBar().showMessage("No data imported yet",3000)
-            return
-
-        dialog=DataMappingDialog(self.imported_data,self.data_tab.test_data_generator,self)
-        if dialog.exec():
-            self.statusBar().showMessage("Data mapped to test structure successfully",3000)
-            # if self.selection_tab:
-            #     self.selection_tab.populate_tree()

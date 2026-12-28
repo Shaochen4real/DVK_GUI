@@ -61,8 +61,10 @@ try {
     Copy-Item "$work\$name" "release\$name" -Force
     "$((Get-FileHash "release\$name").Hash.ToLowerInvariant())  $name" | Set-Content release/SHA256SUMS.txt -Encoding ascii
     $archive = [IO.Path]::ChangeExtension($name, '.zip')
+    $examples = New-Item -ItemType Directory -Path "$work\examples"
+    Copy-Item -LiteralPath '..\examples\R1.csv','..\examples\R2.csv','..\examples\lab_field.csv' -Destination $examples.FullName
     Compress-Archive -LiteralPath @("release\$name", 'release\SHA256SUMS.txt',
-        'release\INSTALL.txt', 'release\examples') -DestinationPath "release\$archive" -Force
+        'release\INSTALL.txt', $examples.FullName) -DestinationPath "release\$archive" -Force
     Write-Host "Distribution ready: $PSScriptRoot\release\$archive"
 } finally { Pop-Location }
 

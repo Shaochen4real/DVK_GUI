@@ -133,7 +133,7 @@ def assemble(work, arch, minimum):
     subprocess.run([
         "uv", "pip", "install", "--python-version", "3.12", "--python-platform",
         target + "-apple-darwin", "--target", str(packages), "--only-binary", ":all:",
-        "--link-mode", "copy", "-r", str(ROOT / "scripts/requirements-macos.txt"),
+        "--link-mode", "copy", "-r", str(ROOT / "scripts/requirements-bundle.txt"),
     ], check=True, env=dict(os.environ, MACOSX_DEPLOYMENT_TARGET=f"{minimum}.0"))
     contents = app / "Contents"
     res = contents / "Resources"

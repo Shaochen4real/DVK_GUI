@@ -17,7 +17,7 @@ const input = require("../assets/input.js");
     await page.waitForSelector("#workspace");
     await page.click("#open");
     for(const id of ["r1","r2"]) {
-      const csv=fs.readFileSync(path.join(__dirname,"../release/examples/"+id.toUpperCase()+".csv"),"utf8").trim();
+      const csv=fs.readFileSync(path.join(__dirname,"../../examples/"+id.toUpperCase()+".csv"),"utf8").trim();
       const sample=csv.split("\n").slice(1).join("\n");
       const content=[csv,sample.replaceAll("S01","S02"),sample.replaceAll("S01","Skip")].join("\n");
       await page.setInputFiles("#"+id,{name:id+".csv",mimeType:"text/csv",buffer:Buffer.from(content)});
