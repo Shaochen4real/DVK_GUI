@@ -29,9 +29,20 @@
     return rows;
   }
 
+  const unitHeaders = new Map([
+    ["treatment (°c)", "treatment"], ["moment (a·m²)", "moment"],
+    ["lab_f (µt)", "lab_f"], ["lab_f (μt)", "lab_f"],
+    ["dec_s (°)", "dec_s"], ["inc_s (°)", "inc_s"],
+    ["lower temperature (°c)", "lower temperature"], ["upper temperature (°c)", "upper temperature"]
+  ]);
+  function columnName(value) {
+    const name = String(value || "").trim().toLowerCase();
+    return unitHeaders.get(name) || name;
+  }
+
   function records(rows, keys, label) {
     if (rows.length < 2) fail(label + " contains no data.");
-    const header = Array.from(rows[0], v => String(v || "").trim().toLowerCase());
+    const header = Array.from(rows[0], columnName);
     const missing = keys.filter(k => !header.includes(k));
     if (missing.length) fail(label + " is missing required columns " + missing.join(", "));
     const names = header.filter(Boolean);
@@ -52,15 +63,12 @@
     return +value;
   }
 
-  // Desktop rounds moments to four significant digits on conversion to SI,
-  // then scales the Arai measurements by another 1e-3 in Specimen.__init__.
   function measurement(row) {
     const d = number(row, "dec_s") * Math.PI / 180;
     const inc = number(row, "inc_s");
     const i = inc * Math.PI / 180;
-    const moment = number(row, "moment");
-    if (moment < 0 || Math.abs(inc) > 90) fail(row.where + " has an out-of-range moment or inc_s value.");
-    const y = Number((moment * 1e-3).toPrecision(4)) * 1e-3;
+    const y = number(row, "moment"); // A·m², with no rescaling or rounding
+    if (y < 0 || Math.abs(inc) > 90) fail(row.where + " has an out-of-range moment or inc_s value.");
     const v = [y*Math.cos(d)*Math.cos(i), y*Math.sin(d)*Math.cos(i), y*Math.sin(i)];
     return {y, v};
   }
@@ -127,7 +135,7 @@
   }
 
   // The repository's examples/R1.csv and R2.csv are embedded for file:// WebViews.
-  const demoText = ["specimen,treatment,treatment_type,moment,lab_f,dec_s,inc_s\nS01,0,T,1.0,50,25.0,46.0\nS01,100,T,0.93,50,25.8,46.2\nS01,200,T,0.79,50,24.4,46.8\nS01,300,T,0.62,50,27.4,47.8\nS01,400,T,0.41,50,23.8,49.2\nS01,500,T,0.2,50,29.0,51.0\nS01,580,T,0.04,50,23.2,53.2\n", "specimen,treatment,treatment_type,moment,lab_f,dec_s,inc_s\nS01,0,T,1.18,50,30.0,47.0\nS01,100,T,1.06,50,30.8,47.2\nS01,200,T,0.91,50,29.4,47.8\nS01,300,T,0.73,50,32.4,48.8\nS01,400,T,0.48,50,28.8,50.2\nS01,500,T,0.21,50,34.0,52.0\nS01,580,T,0.035,50,28.2,54.2\n"];
+  const demoText = ["specimen,treatment (°C),treatment_type,moment (A·m²),lab_f (µT),dec_s (°),inc_s (°)\nS01,0,T,1.0e-6,50,25.0,46.0\nS01,100,T,9.3e-7,50,25.8,46.2\nS01,200,T,7.9e-7,50,24.4,46.8\nS01,300,T,6.2e-7,50,27.4,47.8\nS01,400,T,4.1e-7,50,23.8,49.2\nS01,500,T,2.0e-7,50,29.0,51.0\nS01,580,T,4.0e-8,50,23.2,53.2\n", "specimen,treatment (°C),treatment_type,moment (A·m²),lab_f (µT),dec_s (°),inc_s (°)\nS01,0,T,1.18e-6,50,30.0,47.0\nS01,100,T,1.06e-6,50,30.8,47.2\nS01,200,T,9.1e-7,50,29.4,47.8\nS01,300,T,7.3e-7,50,32.4,48.8\nS01,400,T,4.8e-7,50,28.8,50.2\nS01,500,T,2.1e-7,50,34.0,52.0\nS01,580,T,3.5e-8,50,28.2,54.2\n"];
 
   async function table(file) {
     if (!file || file.size > maxBytes) fail("Choose a file no larger than 24 MiB.");
@@ -248,7 +256,7 @@
     }
     return rows;
   }
-  const api = {parse,load,table,zipParts,crc32,demoText:() => demoText.slice(),demo:() => parse(...demoText)};
+  const api = {parse,load,table,columnName,zipParts,crc32,demoText:() => demoText.slice(),demo:() => parse(...demoText)};
   root.DVKInput = api;
   if (typeof module !== "undefined") module.exports = api;
 })(globalThis);

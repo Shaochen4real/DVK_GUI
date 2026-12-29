@@ -17,7 +17,9 @@ def workbook(name):
     book = openpyxl.Workbook()
     with (ROOT / "examples" / name).open(encoding="utf-8-sig", newline="") as source:
         for row in csv.reader(source):
-            book.active.append([float(v) if v.replace(".", "").isdigit() else v for v in row])
+            if row[0] != "specimen":
+                row = [v if i == 0 or v == "T" else float(v) for i, v in enumerate(row)]
+            book.active.append(row)
     book.create_sheet("ignored")
     data = io.BytesIO()
     book.save(data)

@@ -41,7 +41,7 @@ def inputs(scale):
         writer = csv.DictWriter(output, fieldnames=list(rows[0]), lineterminator="\n")
         writer.writeheader()
         for row in rows:
-            row["moment"] = str(float(row["moment"]) * scale)
+            row["moment (A·m²)"] = str(float(row["moment (A·m²)"]) * scale)
             writer.writerow(row)
         result.append(output.getvalue())
     return result

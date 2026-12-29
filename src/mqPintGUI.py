@@ -40,7 +40,7 @@ plt.rcParams.update({
     'mathtext.default': 'regular',
     'pdf.fonttype': 42,
 })
-MAGNETIZATION_UNIT='Am^2'
+MAGNETIZATION_UNIT='A·m^2'
 
 DEFAULT_FIGSIZE=None
 
@@ -692,14 +692,14 @@ class Resetspecimen(model.Resetspecimen):
             else:
                 ylabeltext=r'$\mathrm{NRM\;remaining\;(%s)}$' % araiunit
             # if abs(x_exp) >= expThreshold:
-            #     xlabeltext=r'$\mathrm{%s\;(\times 10^{%d} Am^2)}$' % (xlabel,x_exp)
+            #     xlabeltext=r'$\mathrm{%s\;(\times 10^{%d} A·m^2)}$' % (xlabel,x_exp)
             # else:
-            #     xlabeltext=r'$\mathrm{%s\;(Am^2)}$' % xlabel
+            #     xlabeltext=r'$\mathrm{%s\;(A·m^2)}$' % xlabel
 
             # if abs(y_exp) >= expThreshold:
-            #     ylabeltext=r'$\mathrm{NRM\;remaining\;(\times 10^{%d} Am^2)}$' % y_exp
+            #     ylabeltext=r'$\mathrm{NRM\;remaining\;(\times 10^{%d} A·m^2)}$' % y_exp
             # else:
-            #     ylabeltext=r'$\mathrm{NRM\;remaining\;(Am^2)}$'
+            #     ylabeltext=r'$\mathrm{NRM\;remaining\;(A·m^2)}$'
         if not normalize and (abs(x_exp) >= expThreshold or abs(y_exp) >= expThreshold):
             if abs(x_exp) >= expThreshold:
                 ax.xaxis.set_major_formatter(precision_formatter(ax,'x',x_exp))

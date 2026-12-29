@@ -14,7 +14,7 @@ for (const round of [1,2]) test("R"+round+" desktop projections and PCA arrows",
   const result=draw(sample,fit,round);
   assert.equal(result.title,"R"+round+"zplot");
   assert.equal(result.points.length,14);
-  assert.match(result.svg,/N ● UP ○ \(×10⁻⁷\s*A\s*m²\)/);
+  assert.match(result.svg,/N ● UP ○ \(×10⁻⁷\s*A·m²\)/);
   assert.match(result.svg,/>NRM</);
   assert.equal(result.svg.match(/r="5.3"/g).length,8);
   assert.doesNotMatch(result.svg,/NaN|Infinity/);

@@ -12,7 +12,28 @@ test("embedded example matches both project CSVs and laboratory field file", () 
   const samples = input.parse(a,b,read("lab_field.csv"));
   assert.deepEqual(samples,input.demo());
   assert.equal(samples[0].lab,50);
+  assert.equal(samples[0].r1[0].y,1e-6);
+  assert.equal(samples[0].r2[0].y,1.18e-6);
+  assert.deepEqual(read("temperatures.csv").split(/\r?\n/)[0].split(",").map(input.columnName),
+    ["specimen","lower temperature","upper temperature"]);
   assert.ok(Math.abs(samples[0].r2[3].x - 4.516956514816136e-7) < 1e-18);
+});
+
+test("SI moments retain fine differences with implicit or explicit in-field steps", () => {
+  const header = "specimen,treatment,treatment_type,moment,lab_f,dec_s,inc_s";
+  const moments = [1.234567891234567e-6,1.234567890123456e-6,8.987654321e-7,5.123456789e-7];
+  for (const explicit of [false,true]) {
+    const rows = [header];
+    moments.forEach((m,i) => {
+      rows.push(`S01,${100*i},T,${m},50,0,0`);
+      if (explicit && i) rows.push(`S01,${100*i}.1,T,${moments[0]},50,0,0`);
+    });
+    const text=rows.join("\n"), [sample]=input.parse(text,text);
+    for (const round of [sample.r1,sample.r2]) {
+      assert.deepEqual(round.map(p=>p.y),moments);
+      assert.equal(round[1].x,moments[0]-moments[1]);
+    }
+  }
 });
 
 test("horizontal moment loss recovers the laboratory field", () => {
@@ -34,8 +55,8 @@ test("BOM, quoted identifiers, tab and semicolon delimiters, file API", async ()
 });
 
 test("paired in-field steps match synthetic completion, check steps are counted", () => {
-  const paired = a + "\n" + [100,200,300,400,500,580].map(t => "S01,"+t+".1,T,1,50,25,46").join("\n")
-    + "\nS01,200.2,T,1,50,25,46\n";
+  const paired = a + "\n" + [100,200,300,400,500,580].map(t => "S01,"+t+".1,T,1.0e-6,50,25,46").join("\n")
+    + "\nS01,200.2,T,1.0e-6,50,25,46\n";
   const result = input.parse(paired,b)[0];
   assert.deepEqual(result.r1,input.demo()[0].r1);
   assert.equal(result.ignoredChecks,1);
@@ -43,7 +64,7 @@ test("paired in-field steps match synthetic completion, check steps are counted"
 
 test("reject malformed, unmatched, duplicate and ambiguous records", () => {
   assert.throws(() => input.parse(a.replace("moment","m"),b),/moment/);
-  assert.throws(() => input.parse(a.replace("0.93","NaN"),b),/moment/);
+  assert.throws(() => input.parse(a.replace("9.3e-7","NaN"),b),/moment/);
   assert.throws(() => input.parse(a,b.replaceAll("S01","S02")),/S01/);
   assert.throws(() => input.parse(a+"\nS01,0,T,1,50,0,0",b),/repeats treatment step/);
   assert.throws(() => input.parse(a,b,"specimen,lab_f\nS01,30\nS01,40"),/conflicting laboratory field values/);

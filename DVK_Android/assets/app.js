@@ -440,7 +440,8 @@
     if(!file) return;
     try {
       const [header,...rows]=await DVKInput.table(file);
-      const cols=["specimen","lower temperature","upper temperature"].map(k=>header.indexOf(k));
+      const names=header.map(DVKInput.columnName);
+      const cols=["specimen","lower temperature","upper temperature"].map(k=>names.indexOf(k));
       if(cols.includes(-1)) throw Error("Expected specimen, lower temperature and upper temperature.");
       const number=v=>v!=null && String(v).trim()!==""?Number(v):NaN;
       applyMany(rows.map(r=>[String(r[cols[0]]),number(r[cols[1]]),number(r[cols[2]])]));
@@ -708,7 +709,7 @@
             return;
           }
           const axes=id.endsWith("-polar") ? ["Declination (°)","Inclination (°)"] :
-            id==="mt" ? ["X (°C)","Y (A m²)"] : ["X (A m²)","Y (A m²)"];
+            id==="mt" ? ["X (°C)","Y (A·m²)"] : ["X (A·m²)","Y (A·m²)"];
           table("points-"+id,["Series","T (°C)",...axes,"In range"],points.map(p=>{
             const active=finite(p.t) && p.t>=w.lower && p.t<=w.upper;
             return {active,cells:[esc(p.name),fmt(p.t,7),fmt(p.x,7),fmt(p.y,7),finite(p.t)?(active?"Yes":"No"):"—"]};

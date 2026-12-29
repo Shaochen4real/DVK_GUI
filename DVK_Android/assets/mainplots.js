@@ -8,7 +8,7 @@
   }
   function unit(e) {
     const power = String(e).split("").map(c => c==="-" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[+c]).join("");
-    return "(" + (e ? "×10"+power : "") + "Am²)";
+    return "(" + (e ? "×10"+power : "") + "A·m²)";
   }
   function draw(sample, fit, mode) {
     const mt = mode === "mt", title = mt ? "R1R2MTchange" : "Rresetplot";

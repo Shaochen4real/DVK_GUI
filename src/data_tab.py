@@ -459,6 +459,8 @@ class DataReadDialog(QDialog):
         title_label.setStyleSheet(dialog_config['title_style'])
         layout.addWidget(title_label)
 
+        layout.addWidget(QLabel("Use A·m² for moment in both rounds and µT for lab_f."))
+
         # Round 1 file selection
         r1_group = QHBoxLayout()
         self.r1_btn = QPushButton(dialog_config['buttons']['r1_text'])

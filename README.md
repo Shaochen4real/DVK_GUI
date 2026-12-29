@@ -63,6 +63,7 @@ Use the synthetic specimen **S01** to reproduce the opening figure. Download the
 
 | S01 check | Expected value |
 | --- | --- |
+| Initial moments (R1 and R2) | 1.0 × 10⁻⁶ and 1.18 × 10⁻⁶ A·m² |
 | Selected steps | 100, 200, 300 and 400 °C |
 | Laboratory field | 50 µT |
 | Estimated field | 44.8433 µT |
@@ -73,16 +74,22 @@ The temperature search reports **1σ**. The main result, batch table and exporte
 
 ## Input format
 
-Prepare two measurement tables and one laboratory field table. Use CSV, tab-delimited TXT or Excel (`.xlsx` or `.xls`, first worksheet). Keep the column headers exactly as shown. Each measurement row describes one specimen at one treatment step.
+Prepare two measurement tables and one laboratory field table. Use CSV, tab-delimited TXT or Excel (`.xlsx` or `.xls`, first worksheet). Use the headers below. The original headers without unit suffixes are also accepted and use the same units. Each measurement row describes one specimen at one treatment step.
 
 | Column | Where | Meaning | Example |
 | --- | --- | --- | --- |
 | `specimen` | All three tables | Matching specimen identifier | S01 |
-| `treatment` | Both rounds | Temperature in °C | 100 |
+| `treatment (°C)` | Both rounds | Temperature in °C | 100 |
 | `treatment_type` | Both rounds | Treatment code, `T` for the thermal example | T |
-| `moment` | Both rounds | Magnetic moment, using consistent units across rounds | 0.93 |
-| `dec_s`, `inc_s` | Both rounds | Specimen declination and inclination in degrees | 25.8, 46.2 |
-| `lab_f` | Laboratory field table | Applied laboratory field in µT | 50 |
+| `moment (A·m²)` | Both rounds | Magnetic moment in ampere square metres | `9.3e-7` |
+| `dec_s (°)`, `inc_s (°)` | Both rounds | Specimen declination and inclination in degrees | 25.8, 46.2 |
+| `lab_f (µT)` | Laboratory field table | Applied laboratory field in µT | 50 |
+
+**Enter magnetic moments in A·m² in both rounds.** Use numbers, including scientific notation, without unit symbols in the cells. The importer keeps floating-point precision without rounding to four significant digits or applying a scale factor. For example, 0.93 µA·m² is `9.3e-7` A·m². Multiply values in µA·m² by 10⁻⁶ or values in emu by 10⁻³ before import. Leave values already in A·m² unchanged.
+
+**Earlier files and projects.** The previous importer multiplied every moment by 10⁻⁶. The updated v1.2.0 reads the original numbers directly, including when reopening a project. Check the source units before comparing absolute moments. If the original files used µA·m², convert both rounds and reimport them. The updated example files already use A·m².
+
+The optional [temperature file](examples/temperatures.csv) uses `specimen`, `lower temperature (°C)` and `upper temperature (°C)`.
 
 **Supply all three files in the v1.2.0 import dialog.** The round examples also contain `lab_f`, but the importer takes the field from the separate table. Give each specimen one field row. If the same identifier appears twice, the first entry is used.
 

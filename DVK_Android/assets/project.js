@@ -9,7 +9,7 @@
   const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
   const extension=name=>(name.match(/\.[^./\\]+$/)||[""])[0].toLowerCase();
   const styles={
-    Rresetplot:{IZZImarker:"o",ZIcolor:"#00FF00",linestyle:"-",marksize:8,pcalinestyle:"--",pcalinewidth:3,pcaalpha:0.5,pcacolor:"#000000",araiunit:"Am^2"},
+    Rresetplot:{IZZImarker:"o",ZIcolor:"#00FF00",linestyle:"-",marksize:8,pcalinestyle:"--",pcalinewidth:3,pcaalpha:0.5,pcacolor:"#000000",araiunit:"A·m^2"},
     R1R2MTchange:{R1color:"#0000FF",R2color:"#FF0000",R1marker:"o",R1linestyle:"-",R1linewidth:1,R1marksize:6,R2marker:"o",R2linestyle:"-",R2linewidth:1,R2marksize:6},
     R1zplot:{markersize:8,linewidth:0.7,linestyle:"-"},R2zplot:{markersize:8,linewidth:0.7,linestyle:"-"},
     R1eqplot:{markersize:4,linewidth:1},R2eqplot:{markersize:4,linewidth:1}

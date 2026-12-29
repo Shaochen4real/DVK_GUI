@@ -109,6 +109,8 @@ class TemperatureLoader:
         except UnicodeDecodeError:
             raise ValueError("File encoding error. Expected UTF-8 encoding.")
         
+        from data_read_convert import normalize_dataframe_columns
+        df = normalize_dataframe_columns(df)
         missing_columns=[]
         for col in self.REQUIRED_COLUMNS:
             if col not in df.columns:

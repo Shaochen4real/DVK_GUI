@@ -36,7 +36,7 @@
 
   function draw(sample,fit,round) {
     const title="R"+round+"zplot";
-    const legend="Filled circles show N and open circles show UP. Orange and blue rings mark the selected steps. Each arrow shows the principal axis of its selected projection and points toward the first selected step. Temperatures are in °C and moments are in A m².";
+    const legend="Filled circles show N and open circles show UP. Orange and blue rings mark the selected steps. Each arrow shows the principal axis of its selected projection and points toward the first selected step. Temperatures are in °C and moments are in A·m².";
     const rows=sample["r"+round].filter(p => Array.isArray(p.v) && p.v.length===3 && p.v.every(finite) && finite(p.t));
     const series=["N","UP"].map((name,i) => rows.map(p => ({name,t:p.t,x:p.v[0],y:-p.v[i+1]})));
     const points=series.flat();
@@ -57,7 +57,7 @@
     const step=tickStep(Math.max(xmax,ymax)-Math.min(xmin,ymin));
     xmin-=step; xmax+=step; ymin-=step; ymax+=step;
     const exp=Math.floor(Math.log10(step)), sci=Math.abs(exp)>=2;
-    const unit="("+(sci ? "×10"+superscript(exp) : "")+"Am²)";
+    const unit="("+(sci ? "×10"+superscript(exp) : "")+"A·m²)";
     const tick=i => String(Number((i*step/(sci ? 10**exp : 1)).toPrecision(6))).replace("-","−");
     // Keep the same physical scale in both directions and across range changes.
     const scale=Math.min(314/(xmax-xmin),268/(ymax-ymin));

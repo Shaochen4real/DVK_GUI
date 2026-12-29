@@ -14,6 +14,16 @@ CRIT_MAP=[]
 VOCAB={}
 
 
+# Only the documented units are aliases. A different unit requires conversion.
+UNIT_HEADERS = {
+    "treatment (°C)": "treatment", "moment (A·m²)": "moment",
+    "lab_f (µT)": "lab_f", "lab_f (μT)": "lab_f",
+    "dec_s (°)": "dec_s", "inc_s (°)": "inc_s",
+    "lower temperature (°C)": "lower temperature",
+    "upper temperature (°C)": "upper temperature",
+}
+
+
 def normalize_dataframe_columns(df):
     if df is None or df.empty:
         return df
@@ -25,7 +35,9 @@ def normalize_dataframe_columns(df):
             cleaned=col.replace('\ufeff','').strip()
         else:
             cleaned=col
-        normalized_columns.append(cleaned)
+        normalized_columns.append(UNIT_HEADERS.get(cleaned, cleaned))
+    if len(set(normalized_columns)) != len(normalized_columns):
+        raise ValueError("Duplicate input columns after unit normalization")
     df.columns=normalized_columns
     return df
 
@@ -44,12 +56,13 @@ def summarize_input_dataframe(df,filepath):
 
 def read_table_file(filepath):
     ext=os.path.splitext(filepath)[1].lower()
-
+    # Parse the original moment text directly, including long decimal fractions.
+    converters = {'moment': float, 'moment (A·m²)': float}
     if ext in ['.xlsx','.xls']:
-        return normalize_dataframe_columns(pd.read_excel(filepath))
+        return normalize_dataframe_columns(pd.read_excel(filepath, converters=converters))
 
     if ext == '.csv':
-        csv_attempts=[
+        attempts=[
             {'encoding':'utf-8'},
             {'encoding':'utf-8-sig'},
             {'encoding':'gbk'},
@@ -58,16 +71,8 @@ def read_table_file(filepath):
             {'sep':None,'engine':'python','encoding':'utf-8-sig'},
             {'sep':None,'engine':'python','encoding':'gbk'},
         ]
-        last_error=None
-        for kwargs in csv_attempts:
-            try:
-                return normalize_dataframe_columns(pd.read_csv(filepath,**kwargs))
-            except Exception as e:
-                last_error=e
-        raise last_error
-
-    if ext in ['.txt','.dat','']:
-        text_attempts=[
+    elif ext in ['.txt','.dat','']:
+        attempts=[
             {'sep':'\t','encoding':'utf-8'},
             {'sep':'\t','encoding':'utf-8-sig'},
             {'sep':',','encoding':'utf-8'},
@@ -79,15 +84,18 @@ def read_table_file(filepath):
             {'sep':None,'engine':'python','encoding':'utf-8'},
             {'sep':None,'engine':'python','encoding':'gbk'},
         ]
-        last_error=None
-        for kwargs in text_attempts:
-            try:
-                return normalize_dataframe_columns(pd.read_csv(filepath,**kwargs))
-            except Exception as e:
-                last_error=e
-        raise last_error
+    else:
+        raise ValueError(f"Unsupported file format:{ext}")
 
-    raise ValueError(f"Unsupported file format:{ext}")
+    for kwargs in attempts:
+        try:
+            df = pd.read_csv(filepath, converters=converters, **kwargs)
+        except Exception as e:
+            last_error = e
+        else:
+            return normalize_dataframe_columns(df)
+    raise last_error
+
 
 def cart2dir(cart):
 
@@ -628,7 +636,7 @@ def generic(magfile="",dir_path=".",meas_file="measurements.txt",
             MeasRec["treat_step_num"]="%i" % measurement_running_number
 
             if 'moment' in measurement_line:
-                MeasRec["magn_moment"]='%10.3e' % (float(measurement_line["moment"])*1e-3)
+                MeasRec["magn_moment"]=str(float(measurement_line["moment"]))
             
             
             MeasRec["meas_temp"]='273.'  
@@ -1448,11 +1456,7 @@ def df_to_measurements(df,labfield,labfield_phi,labfield_theta,sample_nc,site_nc
                 'treat_dc_field_theta':str(labfield_theta),
                 'dir_dec':str(row['dec_s']),
                 'dir_inc':str(row['inc_s']),
-                #moment type
-                'magn_moment':'%.4g' % (float(row['moment'])* 1e-3), # Four significant digits.
-                #'magn_moment':'%10.3e' % (float(row['moment'])*1e-3),
-                #'magn_moment':str(row['moment']*1e-3),
-                #'magn_moment':str(row['moment']),
+                'magn_moment':str(float(row['moment'])),  # A·m² throughout
             }
             
     
@@ -1685,9 +1689,6 @@ def irresettype_convert(R1_file,R2_file,labf_file=None,labfield=0,labfield_phi=0
             completed_R2_df=complete_irreset_data(R2_df,R2_df)
             R2_loglist.append(f"R2 data completion:{len(completed_R2_df)} records")
             
-            completed_R1_df['moment']=completed_R1_df['moment'].apply(lambda x:float('%.4g' % float(x)))
-            completed_R2_df['moment']=completed_R2_df['moment'].apply(lambda x:float('%.4g' % float(x))) 
-            
             R1_meas=df_to_measurements(completed_R1_df,labfield,labfield_phi,labfield_theta,sample_nc,site_nc)
             R2_meas=df_to_measurements(completed_R2_df,labfield,labfield_phi,labfield_theta,sample_nc,site_nc)
             
@@ -1731,16 +1732,8 @@ def coetype_convert(data_file,labf_file=None,labfield=0,labfield_phi=0,labfield_
         if not labf_path or not os.path.exists(labf_path):
             return None
         
-        file_ext=os.path.splitext(labf_path)[1].lower()
         try:
-            if file_ext in ['.xlsx','.xls']:
-                labf_df=pd.read_excel(labf_path)
-            elif file_ext=='.csv':
-                labf_df=pd.read_csv(labf_path)
-            elif file_ext=='.txt':
-                labf_df=pd.read_csv(labf_path,sep='\t')
-            else:
-                labf_df=pd.read_csv(labf_path,sep='\t')
+            labf_df=read_table_file(labf_path)
             required_cols=['specimen','lab_f']
             for col in required_cols:
                 if col not in labf_df.columns:

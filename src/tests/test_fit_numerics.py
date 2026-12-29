@@ -15,6 +15,35 @@ import spdipr
 from numpy_utils import linregress
 
 
+@pytest.mark.parametrize("explicit", [False, True])
+def test_import_preserves_si_moments_and_small_differences(tmp_path, explicit):
+    moments = [1.234567891234567e-6, 1.234567890123456e-6, 8.987654321e-7, 5.123456789e-7]
+    rows = ["specimen,treatment,treatment_type,moment,lab_f,dec_s,inc_s"]
+    for i, moment in enumerate(moments):
+        rows.append(f"S01,{100*i},T,{moment},50,0,0")
+        if explicit and i:
+            rows.append(f"S01,{100*i}.1,T,{moments[0]},50,0,0")
+    path = tmp_path / "precise.csv"
+    path.write_text("\n".join(rows).replace("1.234567891234567e-06", "0.000001234567891234567"), encoding="utf-8")
+    sample = mq.load_reset(str(path), str(path))["S01"]["S01"]
+    for specimen in (sample.specimen1, sample.specimen2):
+        np.testing.assert_array_equal(specimen.IZZI.NRM.to_numpy(), moments)
+        assert specimen.IZZI.PTRM.iloc[1] == moments[0] - moments[1]
+
+
+def test_unit_labelled_examples():
+    from menu_manager import TemperatureLoader
+
+    folder = Path(__file__).resolve().parents[2] / "examples"
+    data = mq.load_reset(*(str(folder / name) for name in ("R1.csv", "R2.csv", "lab_field.csv")))
+    sample = data["S01"]["S01"]
+    assert sample.specimen1.NRM0 == 1e-6
+    assert sample.specimen2.NRM0 == 1.18e-6
+    loader = TemperatureLoader(data)
+    assert loader.apply_temperatures(loader.load_from_file(str(folder / "temperatures.csv"))) == 1
+    assert sample.B_reset == pytest.approx(44.84326628)
+
+
 def test_horizontal_moment_loss_recovers_lab_field(tmp_path):
     path = tmp_path / "horizontal.csv"
     pd.DataFrame({

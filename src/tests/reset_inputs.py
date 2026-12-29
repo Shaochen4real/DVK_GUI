@@ -12,7 +12,7 @@ def write_rounds(folder):
         path = folder / f"R{r}.csv"
         pd.DataFrame({
             "specimen": "S01", "treatment": steps, "treatment_type": "T",
-            "moment": values, "lab_f": 50,
+            "moment": [v * 1e-6 for v in values], "lab_f": 50,
             "dec_s": [20 + 5*r + (.8*i if i % 2 else -.3*i) for i in range(7)],
             "inc_s": [45 + r + .2*i*i for i in range(7)],
         }).to_csv(path, index=False)

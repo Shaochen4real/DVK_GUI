@@ -69,9 +69,14 @@ Tap **Import data**, select the files below, then tap **Analyze**. Save the curr
 Use the example headers in each measurement file. For example, the first row of Round 1 is
 
 ```csv
-specimen,treatment,treatment_type,moment,lab_f,dec_s,inc_s
-S01,0,T,1.0,50,25.0,46.0
+specimen,treatment (°C),treatment_type,moment (A·m²),lab_f (µT),dec_s (°),inc_s (°)
+S01,0,T,1.0e-6,50,25.0,46.0
+S01,100,T,9.3e-7,50,25.8,46.2
 ```
+
+Enter **magnetic moment in A·m²** in both rounds. The importer preserves floating-point precision without rounding to four significant digits or rescaling. For example, `9.3e-7` represents 0.93 µA·m². Convert µA·m² by multiplying by 10⁻⁶ and emu by 10⁻³. Leave A·m² unchanged. The built-in S01 example starts at `1.0e-6` A·m² in R1 and `1.18e-6` A·m² in R2.
+
+The [lab field file](../examples/lab_field.csv) uses `specimen` and `lab_f (µT)`. The [temperature file](../examples/temperatures.csv) uses `specimen`, `lower temperature (°C)` and `upper temperature (°C)`. Headers without unit suffixes still work. The previous importer scaled moments by 10⁻⁶. Reopening a project now reads the original numbers as A·m², so check the source units and reimport converted files if needed.
 
 Each specimen needs at least three temperatures shared by both rounds. The mobile fit excludes check steps. Use UTF-8 CSV, tab-delimited text or the first worksheet of an XLSX workbook. The reader also accepts ordinary Excel 97–2003 XLS tables. Convert older or complex sheets to XLSX first. Each input file can be up to 24 MiB.
 

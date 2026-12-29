@@ -295,7 +295,7 @@ class LayoutConfig:
             "pcalinewidth":3,
             "pcaalpha":0.5,
             "pcacolor":"#000000",
-            "araiunit":"Am^2"
+            "araiunit":"A·m^2"
         },
         "R1R2MTchange":{
             "R1color":"#0000FF",

@@ -15,7 +15,7 @@ assert (release / 'SHA256SUMS.txt').read_text().strip() == f'{digest}  {apk.name
 with ZipFile(apk.with_suffix('.zip')) as bundle:
     assert bundle.testzip() is None
     expected = {apk.name, 'SHA256SUMS.txt', 'INSTALL.txt',
-                'examples/R1.csv', 'examples/R2.csv', 'examples/lab_field.csv'}
+                'examples/R1.csv', 'examples/R2.csv', 'examples/lab_field.csv', 'examples/temperatures.csv'}
     files = {f.filename for f in bundle.infolist() if not f.is_dir()}
     assert files == expected, files
     for name in files:

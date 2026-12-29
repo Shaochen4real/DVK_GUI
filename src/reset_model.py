@@ -79,7 +79,6 @@ class Specimen:
     scat_beta = spdipr.DEFAULT_SCAT_BETA
 
     def __init__(self,specimenMAGICdata,specimeninfor,redofile=None,plotNorm=False):
-        specimenMAGICdata.iloc[:,3:13]=specimenMAGICdata.iloc[:,3:13]*10**(-3)
         self.data=specimenMAGICdata
         try:
             self.specimeninfor=specimeninfor.dropna(subset=['int_abs']).reset_index(drop=True)
