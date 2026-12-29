@@ -15,7 +15,7 @@ Use DVK GUI on a phone or tablet to inspect paired measurements, choose a temper
 
 ![DVK GUI for Android showing S01 at 100–400 °C, the RESET fit and the magnetization curves](docs/images/overview.png)
 
-*Android 1.1.2 · S01 gives **44.843 ± 1.807 µT (2σ)** over 100–400 °C. The screenshots show the bundled interface at tablet and phone widths.*
+*DVK GUI for Android v1.2.1 · S01 gives **44.843 ± 1.807 µT (2σ)** and **CAL = 0.9992** over 100–400 °C. The screenshots show the interface from the signed APK at tablet and phone widths.*
 
 ## Install
 
@@ -37,10 +37,10 @@ On first launch, the app opens **S01**, a synthetic specimen measured with a lab
 2. Set **Lower** to **100 °C** and **Upper** to **400 °C**, then tap **Apply range**.
 3. Compare the two fits. Both use the same measurements, but the shorter interval excludes three paired steps.
 
-| S01 interval | Paired steps | Paleointensity ± 2σ |
-| --- | ---: | ---: |
-| 0–580 °C | 7 | 42.408 ± 1.237 µT |
-| 100–400 °C | 4 | 44.843 ± 1.807 µT |
+| S01 interval | Paired steps | Paleointensity ± 2σ (µT) | β | FRAC | CAL |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 0–580 °C | 7 | 42.408 ± 1.237 | 0.01459 | 0.9603 | 0.9989 |
+| 100–400 °C | 4 | 44.843 ± 1.807 | 0.02015 | 0.5214 | 0.9992 |
 
 ### Compare temperature ranges
 
@@ -51,6 +51,8 @@ Tap **Search all ranges** to compare all 15 candidate intervals. Filter by minim
 </p>
 
 The table ranks intervals by **max ΔB**, the largest absolute change in the estimate when one endpoint moves by one temperature step. A small change is easier to interpret when several neighboring intervals are available. Inspect the neighbor count, plots and fit quality together. The search table reports **1σ**, while the specimen summary shows **2σ**.
+
+For S01, the orange cell at **100–400 °C** has **4 neighbors** and **max ΔB = 1.9651 µT**. The search table shows **0.9037 µT** at 1σ for this fit.
 
 ### Read the equal-area plots
 
@@ -70,7 +72,7 @@ Tap **Import data**, select the files below, then tap **Analyze**. Save the curr
 | [Round 2](../examples/R2.csv) | Second round with matching specimen names |
 | [Lab field](../examples/lab_field.csv) | One positive field in µT per specimen. Optional when both rounds include `lab_f`. |
 
-Use the example headers in each measurement file. For example, the first row of Round 1 is
+The first two measurements in [R1.csv](../examples/R1.csv) use the following headers and units.
 
 ```csv
 specimen,treatment (°C),treatment_type,moment (A·m²),lab_f (µT),dec_s (°),inc_s (°)
@@ -101,20 +103,17 @@ Each specimen needs at least three temperatures shared by both rounds. The mobil
 3. Extract the ZIP and open **Specimen Summary.xlsx**. Each row contains the specimen, temperature interval, paleointensity, 2σ uncertainty, laboratory field, directional statistics, fit quality and links to the images.
 
 <p align="center">
-  <img src="docs/images/export.png" width="360" alt="Export Figures on a phone with S01, all six plots and PNG selected, ready to save a ZIP with an Excel summary">
+  <img src="docs/images/export.png" width="360" alt="Export Figures on a phone with S01 and only All six plots selected for a single combined PNG and Excel summary">
 </p>
 
-For one selected plot, the images sit beside the workbook. For two or more, each specimen has a separate folder. Keep the extracted folders and workbook together. For example, a two-plot export looks like this.
+The selection shown above produces one combined image and a linked workbook. Keep both files together after extracting the ZIP.
 
 ```text
 Specimen Summary.xlsx
-S01/
-    S01_Rresetplot.png
-    S01_R1R2MTchange.png
-S02/
-    S02_Rresetplot.png
-    S02_R1R2MTchange.png
+S01_Combined.png
 ```
+
+If you select multiple figures, the ZIP puts each specimen’s images in a separate folder beside the workbook.
 
 ### Desktop compatibility
 

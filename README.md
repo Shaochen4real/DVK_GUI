@@ -27,7 +27,7 @@ DVK GUI estimates paleointensity from two rounds of RESET measurements. Inspect 
 
 ![DVK GUI showing the RESET fit, moment curves and specimen statistics for S01 from 100 to 400 °C](docs/images/specimen.png)
 
-*DVK GUI v1.1.2 · Specimen S01 · Four paired steps from 100 to 400 °C give **44.84 ± 1.81 µT (2σ)** with a laboratory field of 50 µT.*
+*DVK GUI v1.2.1 · S01 · With a 50 µT laboratory field, the four paired steps from 100 to 400 °C give **44.84 ± 1.81 µT (2σ)** and **CAL = 0.9992**.*
 
 [Install](#install) · [First analysis](#first-analysis) · [Input format](#input-format) · [Read the plots](#read-the-plots) · [Compare intervals](#compare-intervals) · [Screen specimens](#screen-specimens) · [Save and export](#save-and-export) · [Troubleshooting](#troubleshooting) · [Run from source](#run-from-source)
 
@@ -58,6 +58,10 @@ Choose **Ignore update** to dismiss the reminder until the next launch. To skip 
 
 You can check manually even for a version you skipped. Open **Help → About This App** on desktop or **Help and About → Check for updates** on Android. On desktop, **About This App** also shows your installed version, paper references and an offline quick start. Open **Help → Help** for this guide.
 
+<p align="center">
+  <img src="docs/images/about.png" width="500" alt="About DVK GUI showing version 1.2.1, the update status and the Check again button">
+</p>
+
 ## First analysis
 
 Use the synthetic specimen **S01** to reproduce the opening figure. Download the [v1.2.1 source ZIP](https://github.com/Shaochen4real/DVK_GUI/archive/refs/tags/v1.2.1.zip), extract it, and open the `examples` folder. If you already have the repository, the same files are in [examples](examples/).
@@ -78,9 +82,12 @@ Use the synthetic specimen **S01** to reproduce the opening figure. Download the
 | Laboratory field | 50 µT |
 | Estimated field | 44.8433 µT |
 | Uncertainty | 0.9037 µT at 1σ, or 1.8074 µT at 2σ |
-| Fit statistics | n = 4, β ≈ 0.0202, FRAC ≈ 0.5214 |
+| Fit statistics | n = 4, β ≈ 0.02015, FRAC ≈ 0.5214, q ≈ 16.36 |
+| CAL and SCAT | CAL ≈ 0.9992, SCAT passes at β ≤ 0.1 |
+| NRM direction | MAD ≈ 2.87°, DANG ≈ 3.40° |
+| CoRM direction | MAD ≈ 2.96°, DANG ≈ 3.53° |
 
-The temperature search reports **1σ**. The main result, batch table and exported result error use **2σ**. Both uncertainty values above describe the same fit.
+The main window rounds the result to **44.84 ± 1.81 µT**. The temperature search reports **1σ**. The main result, batch table and exported result error use **2σ**. Both uncertainty values above describe the same fit.
 
 ## Input format
 
@@ -132,7 +139,7 @@ The signed estimate is −slope × laboratory field. A positive slope gives a ne
   <img src="docs/images/temperature-range.png" width="250" alt="Temperature Range set to 100–400 °C with buttons to apply the range to all specimens or search other intervals">
 </p>
 
-Set **Lower** and **Upper** to update the current specimen. For S01, changing the range from **0–580 °C** to **100–400 °C** changes the estimate from **42.41** to **44.84 µT**.
+Set **Lower** and **Upper** to update the current specimen. For S01, narrowing the interval from **0–580 °C** to **100–400 °C** raises the estimated field by **2.44 µT** and increases the 2σ uncertainty.
 
 To reuse both endpoints, click **Apply to all specimens** and confirm. Specimens missing an endpoint or without a valid fit keep their previous ranges. The warning lists skipped specimens under **Show Details**.
 
@@ -151,10 +158,11 @@ Move one endpoint by one shared temperature step and hold the other fixed. Repea
 
 The example illustrates why the neighbor count matters.
 
-| Interval | Steps | Field | Max ΔB | Valid neighbors |
-| --- | ---: | ---: | ---: | ---: |
-| 400–580 °C | 3 | 41.48 µT | 0.075 µT | 1 |
-| 100–400 °C | 4 | 44.84 µT | 1.965 µT | 4 |
+| S01 interval | Steps | Field ± 2σ (µT) | Max ΔB (µT) | Valid neighbors | CAL |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 400–580 °C | 3 | 41.477 ± 3.826 | 0.075 | 1 | 0.9979 |
+| 0–580 °C | 7 | 42.408 ± 1.237 | 0.502 | 2 | 0.9989 |
+| 100–400 °C | 4 | 44.843 ± 1.807 | 1.965 | 4 | 0.9992 |
 
 The first interval ranks highly for stability, but only one endpoint move could be tested. Set **Min neighbors** to **4** to see intervals tested in all four directions. Inspect the plots, uncertainty and fit statistics before choosing a range. For the next example, keep **100–400 °C**.
 
@@ -192,10 +200,10 @@ Open **Export Data → Export Figures**. By default, DVK GUI selects **all speci
 To save one image per specimen, clear the figure list with **Clear all** and select **All six plots (3 rows × 2 columns)**. The rows show RESET and moment versus temperature, both Zijderveld plots, then both equal-area plots. You can also select individual plots alongside the combined image.
 
 <p align="center">
-  <img src="docs/images/export-figures.png" width="712" alt="Export Figures with S01 and S02 selected for RESET and moment versus temperature plots, producing four PNG files">
+  <img src="docs/images/export-figures.png" width="712" alt="Export Figures with S01 and only All six plots selected, producing one combined PNG">
 </p>
 
-In this example, two specimens and two plots produce **four PNG files**. Inside `DVK Figures`, each specimen gets its own folder (`S01/` and `S02/`). If you select only one plot, all images sit beside `Specimen Summary.xlsx`.
+With the selection shown above, `DVK Figures` contains [`S01_Combined.png`](docs/images/S01_Combined.png) and `Specimen Summary.xlsx`. Selecting multiple figures creates a separate folder for each specimen.
 
 Open **Specimen Summary.xlsx** to review temperature bounds, paleointensity, 2σ uncertainty, laboratory field, MAD, DANG and fit statistics. Click a filename to open its figure. Keep the workbook and images together so the links work. On Android, extract the exported ZIP first.
 
@@ -204,7 +212,7 @@ Open **Specimen Summary.xlsx** to review temperature bounds, paleointensity, 2σ
 Result and temperature tables can be saved as Excel, CSV or tab-delimited text. To prepare a range table by hand, follow [temperatures.csv](examples/temperatures.csv).
 
 ```csv
-specimen,lower temperature,upper temperature
+specimen,lower temperature (°C),upper temperature (°C)
 S01,100,400
 ```
 
