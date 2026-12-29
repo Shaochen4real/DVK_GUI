@@ -1,7 +1,9 @@
 """Check the latest public DVK GUI release without blocking the Qt event loop."""
 
 import json
+import platform
 import re
+from typing import NamedTuple
 
 from PySide6.QtCore import QObject, QTimer, QUrl, Signal, Slot
 from PySide6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
@@ -11,6 +13,86 @@ REPOSITORY_URL = "https://github.com/Shaochen4real/DVK_GUI"
 RELEASES_URL = REPOSITORY_URL + "/releases"
 _API_URL = "https://api.github.com/repos/Shaochen4real/DVK_GUI/releases/latest"
 _VERSION = re.compile(r"[vV]?([0-9]+)\.([0-9]+)\.([0-9]+)(-[A-Za-z0-9.-]+)?")
+
+
+class UpdateDetails(NamedTuple):
+    notes: str = ""
+    package: str = ""
+    download_url: str = ""
+
+
+def _translated_mac():
+    # Under Rosetta platform.machine() describes the Intel process, not the CPU.
+    import ctypes
+
+    translated = ctypes.c_int()
+    size = ctypes.c_size_t(ctypes.sizeof(translated))
+    try:
+        result = ctypes.CDLL(None).sysctlbyname(
+            b"sysctl.proc_translated", ctypes.byref(translated), ctypes.byref(size), None, 0,
+        )
+    except (AttributeError, OSError):
+        return False
+    return result == 0 and translated.value == 1
+
+
+def _packages(version):
+    """Yield compatible release filenames in preference order."""
+    system = platform.system()
+    arch = platform.machine().lower()
+    x64 = arch in ("x86_64", "amd64")
+    prefix = f"DVK_GUI_{version}_"
+    if system == "Windows" and x64:
+        yield "Windows x64", f"DVK_GUI_Setup_{version}_x64.exe"
+    elif system == "Linux" and x64:
+        try:
+            distro = platform.freedesktop_os_release()
+        except OSError:
+            distro = {}
+        family = {distro.get("ID"), *distro.get("ID_LIKE", "").split()}
+        if family.intersection({"debian", "ubuntu"}):
+            yield "Linux x86-64 (DEB)", prefix + "linux_x86_64.deb"
+        yield "Linux x86-64 (portable)", prefix + "linux_x86_64.tar.gz"
+    elif system == "Darwin":
+        release = platform.mac_ver()[0].split(".")[0]
+        if not release.isdecimal() or int(release) < 12:
+            return
+        major = int(release)
+        if arch in ("arm64", "aarch64") or (x64 and _translated_mac()):
+            if major < 14:
+                return
+            label, stem = "Mac (Apple Silicon)", "macOS_arm64"
+        elif x64 and major >= 14:
+            label, stem = "Intel Mac", "macOS_x86_64"
+        elif x64:
+            label, stem = "Intel Mac (macOS 12–13)", "macOS12_x86_64"
+        else:
+            return
+        for ext in ("dmg", "zip"):
+            yield f"{label} · {ext.upper()}", prefix + stem + "." + ext
+
+
+def _details(version, payload):
+    body = payload.get("body")
+    notes = ""
+    if isinstance(body, str):
+        # DVK release notes end with a table of downloads for every platform.
+        notes = re.split(r"(?im)^#{1,6} +(?:downloads?|choose your download)\s*$", body, maxsplit=1)[0]
+        notes = re.sub(r"(?im)^#{1,6} +what['’]s new[^\n]*", "", notes, count=1)
+        notes = re.sub(r"\[([^\]\n]+)\]\([^)]+\)", r"\1", notes)
+        notes = re.sub(r"(?m)^[-*] ", "\n• ", notes.replace("**", "")).strip()
+    assets = payload.get("assets")
+    if isinstance(assets, list):
+        names = {
+            asset["name"] for asset in assets
+            if isinstance(asset, dict) and isinstance(asset.get("name"), str)
+            and asset.get("state") == "uploaded"
+        }
+        for label, name in _packages(version):
+            if name in names:
+                # Only use our own filenames and the stable tag validated by _result.
+                return UpdateDetails(notes, label, f"{RELEASES_URL}/download/{payload['tag_name']}/{name}")
+    return UpdateDetails(notes)
 
 
 def _version_key(version):
@@ -53,6 +135,7 @@ class UpdateChecker(QObject):
         super().__init__(parent)
         self._manager = QNetworkAccessManager(self)
         self._reply = None
+        self.details = UpdateDetails()
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.setInterval(10000)
@@ -61,6 +144,7 @@ class UpdateChecker(QObject):
     def check(self, current_version):
         if self._reply is not None:
             return
+        self.details = UpdateDetails()
         request = QNetworkRequest(QUrl(_API_URL))
         request.setRawHeader(b"Accept", b"application/vnd.github+json")
         request.setRawHeader(b"User-Agent", b"DVK-GUI")
@@ -99,7 +183,10 @@ class UpdateChecker(QObject):
             message = "Could not reach GitHub. Check your connection or visit the releases page."
         else:
             try:
-                result = _result(self._current, json.loads(bytes(reply.readAll())))
+                payload = json.loads(bytes(reply.readAll()))
+                result = _result(self._current, payload)
+                if result[0] == "available":
+                    self.details = _details(result[1], payload)
             except (ValueError, RecursionError):
                 message = "Could not read the release information. Check the releases page on GitHub."
             else:

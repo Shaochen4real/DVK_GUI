@@ -8,6 +8,10 @@ Use Node.js for the JavaScript tests and the repository's Python environment for
 
 ```powershell
 node --test tests/*.test.js
+# Test release selection without a device or network. Set ANDROID_HOME to the SDK directory.
+$android = "$env:ANDROID_HOME\platforms\android-35\android.jar"
+javac -encoding UTF-8 -cp "$android" -d .build\tests src/UpdateCheck.java tests/UpdateCheckTest.java
+java -ea -cp ".build\tests;$android" org.ppml.dvk.UpdateCheckTest
 ..\.venv\Scripts\python -B tests/compare_desktop.py
 ..\.venv\Scripts\python -B tests/check_xlsx.py 'C:\Program Files\Google\Chrome\Application\chrome.exe'
 # Requires Playwright and Chromium. Set BROWSER_EXE to use Edge.
@@ -26,3 +30,5 @@ Repeat the numerical and plot comparisons whenever the Android or desktop analys
 - Import both rounds with the system file picker. Switch specimens using the arrows and the list.
 - Save a project, close the app and reopen the file. Check the selected ranges and filters.
 - Install an upgrade signed with the same key and confirm that saved projects still open.
+- Tap **Help and About → Check for updates** online and offline. On an older build, check the release notes and confirm that **Download APK** opens the matching GitHub asset in the browser.
+- Check that offline launches and up-to-date builds start silently. On an older build, tap **Ignore update** with the box unchecked and relaunch. Repeat with the box checked. Only the second choice should suppress the next reminder, and a manual check should still show the update.

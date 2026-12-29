@@ -1,5 +1,6 @@
 """Exercise update checks without contacting GitHub."""
 
+import json
 import os
 from pathlib import Path
 import sys
@@ -13,7 +14,8 @@ from PySide6.QtWidgets import QApplication
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from update_check import RELEASES_URL, UpdateChecker, _result
+import update_check
+from update_check import RELEASES_URL, UpdateChecker, UpdateDetails, _result
 
 
 @pytest.mark.parametrize("current,tag,status", [
@@ -76,6 +78,71 @@ def test_single_pending_request_and_success(pending):
     reply.finished.emit()
     assert results[0][:3] == ("available", "1.2.0", RELEASES_URL + "/tag/v1.2.0")
     assert not checker._timer.isActive()
+
+
+@pytest.mark.parametrize("system,arch,release,expected", [
+    ("Windows", "AMD64", "", "DVK_GUI_Setup_1.2.0_x64.exe"),
+    ("Windows", "x86", "", None),
+    ("Darwin", "arm64", "14.0", "DVK_GUI_1.2.0_macOS_arm64.dmg"),
+    ("Darwin", "x86_64", "15.1", "DVK_GUI_1.2.0_macOS_x86_64.dmg"),
+    ("Darwin", "x86_64", "12.7", "DVK_GUI_1.2.0_macOS12_x86_64.zip"),
+    ("Darwin", "x86_64", "13.6", "DVK_GUI_1.2.0_macOS12_x86_64.zip"),
+    ("Darwin", "x86_64", "11.6", None),
+    ("Darwin", "arm64", "13.5", None),
+    ("Darwin", "x86_64", "", None),
+    ("Darwin", "Rosetta", "26.0", "DVK_GUI_1.2.0_macOS_arm64.dmg"),
+    ("Linux", "x86_64", "debian", "DVK_GUI_1.2.0_linux_x86_64.deb"),
+    ("Linux", "x86_64", "ubuntu", "DVK_GUI_1.2.0_linux_x86_64.deb"),
+    ("Linux", "x86_64", "fedora", "DVK_GUI_1.2.0_linux_x86_64.tar.gz"),
+    ("Linux", "aarch64", "debian", None),
+    ("FreeBSD", "x86_64", "", None),
+])
+def test_matching_release_download(pending, monkeypatch, system, arch, release, expected):
+    checker, reply, results = pending
+    monkeypatch.setattr(update_check.platform, "system", lambda: system)
+    monkeypatch.setattr(update_check.platform, "machine", lambda: "x86_64" if arch == "Rosetta" else arch)
+    monkeypatch.setattr(update_check.platform, "mac_ver", lambda: (release, "", arch))
+    monkeypatch.setattr(update_check, "_translated_mac", lambda: arch == "Rosetta")
+    monkeypatch.setattr(update_check.platform, "freedesktop_os_release",
+                        lambda: {"ID": release, "ID_LIKE": "debian" if release == "ubuntu" else ""})
+    names = ["DVK_GUI_Setup_1.2.0_x64.exe", "DVK_GUI_1.2.0_Android.apk",
+             "DVK_GUI_1.2.0_macOS_x86_64.zip", "DVK_GUI_1.2.0_macOS_x86_64.dmg",
+             "DVK_GUI_1.2.0_macOS12_x86_64.zip", "DVK_GUI_1.2.0_macOS_arm64.dmg",
+             "DVK_GUI_1.2.0_linux_x86_64.tar.gz", "DVK_GUI_1.2.0_linux_x86_64.deb"]
+    reply.body = json.dumps({
+        "tag_name": "v1.2.0",
+        "body": "## What's new in 1.2.0\r\n- **New plots**\r\n## Downloads\r\n| Files |",
+        "assets": [{"name": name, "state": "uploaded", "browser_download_url": "https://example.org/"}
+                   for name in names],
+    }).encode()
+    reply.finished.emit()
+    assert results[0][0] == "available"
+    assert checker.details.notes == "• New plots"
+    assert checker.details.download_url == (f"{RELEASES_URL}/download/v1.2.0/{expected}" if expected else "")
+    assert bool(checker.details.package) == bool(expected)
+    retry = Reply(checker)
+    retry.body = reply.body
+    checker._manager.get.return_value = retry
+    checker.check("1.2.0")
+    assert checker.details == UpdateDetails()
+    retry.finished.emit()
+    assert results[-1][0] == "current"
+    assert checker.details == UpdateDetails()
+
+
+def test_missing_upload_keeps_notes_and_release_only(pending, monkeypatch):
+    checker, reply, results = pending
+    monkeypatch.setattr(update_check.platform, "system", lambda: "Windows")
+    monkeypatch.setattr(update_check.platform, "machine", lambda: "AMD64")
+    reply.body = json.dumps({
+        "tag_name": "1.2.0", "body": "Fixes\n## Choose your download\nOld table",
+        "assets": [None, {"name": "DVK_GUI_Setup_1.2.0_x64.exe", "state": "starter"},
+                   {"name": "DVK_GUI_Setup_1.1.0_x64.exe", "state": "uploaded"},
+                   {"name": "DVK_GUI_Setup_1.2.0_x64.exe.bat", "state": "uploaded"}],
+    }).encode()
+    reply.finished.emit()
+    assert results[0][:3] == ("available", "1.2.0", RELEASES_URL + "/tag/1.2.0")
+    assert checker.details == UpdateDetails("Fixes")
 
 
 @pytest.mark.parametrize("status,body", [

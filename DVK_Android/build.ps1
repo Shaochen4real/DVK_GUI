@@ -44,7 +44,7 @@ try {
     New-Item -ItemType Directory -Force -Path "$work\classes","$work\dex",'release' | Out-Null
     Run "$bt\aapt2.exe" compile --dir res -o "$work\res.zip"
     Run "$bt\aapt2.exe" link -I $android --manifest AndroidManifest.xml -A assets -o "$work\raw.apk" "$work\res.zip"
-    Run "$Jdk\bin\javac.exe" -encoding UTF-8 -source 8 -target 8 -bootclasspath "$bt\core-lambda-stubs.jar;$android" -d "$work\classes" src/MainActivity.java
+    Run "$Jdk\bin\javac.exe" -encoding UTF-8 -source 8 -target 8 -bootclasspath "$bt\core-lambda-stubs.jar;$android" -d "$work\classes" src/MainActivity.java src/UpdateCheck.java
     Run "$Jdk\bin\jar.exe" cf "$work\classes.jar" -C "$work\classes" .
     Run $java -cp "$bt\lib\d8.jar" com.android.tools.r8.D8 --release --min-api 26 --lib $android --output "$work\dex" "$work\classes.jar"
     Push-Location "$work\dex"

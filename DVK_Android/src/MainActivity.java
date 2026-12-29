@@ -1,6 +1,7 @@
 package org.ppml.dvk;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.*;
 import android.content.res.Configuration;
 import android.graphics.Insets;
@@ -22,6 +23,8 @@ public final class MainActivity extends Activity {
     private ValueCallback<Uri[]> picker;
     private volatile File pending;
     private final Exporter exporter = new Exporter();
+    private boolean checkingUpdates, manualCheck;
+    private static final String IGNORED_VERSION = "ignoredVersion";
 
     // Keep app-owned dialogs in English. The external document picker uses the device locale.
     @Override protected void attachBaseContext(Context base) {
@@ -92,6 +95,7 @@ public final class MainActivity extends Activity {
         });
         web.addJavascriptInterface(exporter, "Android");
         web.loadUrl(HOME);
+        if (state == null) checkForUpdates(false);
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
@@ -100,16 +104,75 @@ public final class MainActivity extends Activity {
         if (file != null) state.putString("export", file.getName());
     }
 
+    private void openBrowser(String url) {
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); }
+        catch (ActivityNotFoundException ex) { message("No browser is available."); }
+    }
+
+    private void checkForUpdates(boolean manual) {
+        if (isFinishing() || isDestroyed()) return;
+        // A manual request can reuse the in-flight startup check.
+        if (manual) {
+            manualCheck = true;
+            message("Checking GitHub for updates…");
+        }
+        if (checkingUpdates) return;
+        checkingUpdates = true;
+        new Thread(() -> {
+            UpdateCheck result;
+            try {
+                String installed = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+                result = UpdateCheck.fetch(installed);
+            } catch (Exception ex) {
+                result = new UpdateCheck("Could not check for updates",
+                        "Try again later or view the releases on GitHub.", null, null);
+            }
+            UpdateCheck update = result;
+            runOnUiThread(() -> showUpdate(update));
+        }, "DVK update check").start();
+    }
+
+    private void showUpdate(UpdateCheck update) {
+        checkingUpdates = false;
+        boolean manual = manualCheck;
+        manualCheck = false;
+        if (isFinishing() || isDestroyed()) return;
+        SharedPreferences prefs = getSharedPreferences("updates", MODE_PRIVATE);
+        if (!update.shouldShow(manual, prefs.getString(IGNORED_VERSION, null))) return;
+        AlertDialog.Builder dialog = new AlertDialog.Builder(this)
+                .setTitle(update.title).setMessage(update.message)
+                .setNeutralButton("GitHub", (d, which) -> openBrowser(UpdateCheck.RELEASES));
+        if (!manual) {
+            CheckBox remember = new CheckBox(this);
+            remember.setText("Remember this choice for version " + update.availableVersion);
+            remember.setChecked(false);
+            int margin = Math.round(20 * getResources().getDisplayMetrics().density);
+            FrameLayout options = new FrameLayout(this);
+            options.setPadding(margin, 0, margin, 0);
+            options.addView(remember, ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            dialog.setView(options);
+            dialog.setNegativeButton("Ignore update", (d, which) -> {
+                if (remember.isChecked()) {
+                    prefs.edit().putString(IGNORED_VERSION, update.availableVersion).apply();
+                }
+            });
+        } else {
+            dialog.setNegativeButton("Close", null);
+        }
+        if (update.download != null) {
+            dialog.setPositiveButton("Download APK", (d, which) -> openBrowser(update.download));
+        }
+        dialog.show();
+    }
+
     // The WebView bridge runs on a worker thread. Stage bounded chunks in private
     // cache so a large project never crosses the bridge as one Base64 string.
     public final class Exporter {
         @JavascriptInterface public void openLink(String kind) {
-            String path = "guide".equals(kind) ? "tree/main/DVK_Android" : "releases/latest";
-            Uri url = Uri.parse("https://github.com/Shaochen4real/DVK_GUI/" + path);
-            runOnUiThread(() -> {
-                try { startActivity(new Intent(Intent.ACTION_VIEW, url)); }
-                catch (ActivityNotFoundException ex) { message("No browser is available."); }
-            });
+            if ("updates".equals(kind)) runOnUiThread(() -> checkForUpdates(true));
+            if ("guide".equals(kind)) runOnUiThread(() ->
+                    openBrowser("https://github.com/Shaochen4real/DVK_GUI/tree/main/DVK_Android"));
         }
 
         private File staging;

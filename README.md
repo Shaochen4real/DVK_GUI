@@ -14,9 +14,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.2.0/DVK_GUI_Setup_1.2.0_x64.exe"><strong>Download for Windows x64</strong></a>
-  · <a href="https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.2.0/DVK_GUI_1.2.0_Android.apk"><strong>Download for Android</strong></a>
-  · <a href="https://github.com/Shaochen4real/DVK_GUI/releases/tag/v1.2.0">All v1.2.0 downloads</a>
+  <a href="https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.2.1/DVK_GUI_Setup_1.2.1_x64.exe"><strong>Download for Windows x64</strong></a>
+  · <a href="https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.2.1/DVK_GUI_1.2.1_Android.apk"><strong>Download for Android</strong></a>
+  · <a href="https://github.com/Shaochen4real/DVK_GUI/releases/tag/v1.2.1">All v1.2.1 downloads</a>
   · <a href="examples/">Example data</a>
 </p>
 
@@ -33,24 +33,34 @@ DVK GUI estimates paleointensity from two rounds of RESET measurements. Inspect 
 
 ## Install
 
-Download the package for your system from [Releases](https://github.com/Shaochen4real/DVK_GUI/releases). Desktop packages include Python. The screenshots below show the v1.2.0 desktop app. See the [Android guide](DVK_Android/README.md) for phone and tablet controls.
+Download the package for your system from [Releases](https://github.com/Shaochen4real/DVK_GUI/releases). Desktop packages include Python. See the [Android guide](DVK_Android/README.md) for phone and tablet controls.
 
 | System | Package | How to start |
 | --- | --- | --- |
-| Windows x64 | [Setup executable](https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.2.0/DVK_GUI_Setup_1.2.0_x64.exe) | Run the installer, then open **DVK GUI** from the Start menu. |
-| Android 8.0 or later | [Signed APK](https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.2.0/DVK_GUI_1.2.0_Android.apk) | Open the APK on your device. See the [Android installation guide](DVK_Android/release/INSTALL.txt). |
-| Apple Silicon, macOS 14 or later | [ARM64 ZIP](https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.2.0/DVK_GUI_1.2.0_macOS_arm64.zip) | Extract with Finder and drag **DVK GUI.app** to Applications. |
-| Intel Mac, macOS 14 or later | [Intel ZIP](https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.2.0/DVK_GUI_1.2.0_macOS_x86_64.zip) | Extract with Finder and drag the app to Applications. |
-| Intel Mac, macOS 12 or 13 | [Monterey-compatible ZIP](https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.2.0/DVK_GUI_1.2.0_macOS12_x86_64.zip) | Use this Intel build on older systems. |
-| Linux x86-64 | [Debian package](https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.2.0/DVK_GUI_1.2.0_linux_x86_64.deb) or [portable archive](https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.2.0/DVK_GUI_1.2.0_linux_x86_64.tar.gz) | On a compatible Debian-based desktop, run `sudo apt install ./DVK_GUI_1.2.0_linux_x86_64.deb` and start `dvk-gui`. For the archive, extract it and run `./DVK_GUI/DVKGUI`. |
+| Windows x64 | [Setup executable](https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.2.1/DVK_GUI_Setup_1.2.1_x64.exe) | Run the installer, then open **DVK GUI** from the Start menu. |
+| Android 8.0 or later | [Signed APK](https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.2.1/DVK_GUI_1.2.1_Android.apk) | Open the APK on your device. See the [Android installation guide](DVK_Android/release/INSTALL.txt). |
+| Apple Silicon, macOS 14 or later | [DMG](https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.2.1/DVK_GUI_1.2.1_macOS_arm64.dmg) or [ARM64 ZIP](https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.2.1/DVK_GUI_1.2.1_macOS_arm64.zip) | Open the DMG or extract the ZIP and drag **DVK GUI.app** to Applications. |
+| Intel Mac, macOS 14 or later | [DMG](https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.2.1/DVK_GUI_1.2.1_macOS_x86_64.dmg) or [Intel ZIP](https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.2.1/DVK_GUI_1.2.1_macOS_x86_64.zip) | Open the DMG or extract the ZIP and drag the app to Applications. |
+| Intel Mac, macOS 12 or 13 | [DMG](https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.2.1/DVK_GUI_1.2.1_macOS12_x86_64.dmg) or [Monterey-compatible ZIP](https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.2.1/DVK_GUI_1.2.1_macOS12_x86_64.zip) | Use this Intel build on older systems. |
+| Linux x86-64 | [Debian package](https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.2.1/DVK_GUI_1.2.1_linux_x86_64.deb) or [portable archive](https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.2.1/DVK_GUI_1.2.1_linux_x86_64.tar.gz) | On a compatible Debian-based desktop, run `sudo apt install ./DVK_GUI_1.2.1_linux_x86_64.deb` and start `dvk-gui`. For the archive, extract it and run `./DVK_GUI/DVKGUI`. |
 
-The v1.2.0 Mac packages lack Apple Developer ID signing and notarization. If your system blocks the app, you can [run from source](#run-from-source). The Linux portable build still needs desktop libraries listed in its `README.txt`. To check a download, compare its SHA-256 digest with [SHA256SUMS.txt](https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.2.0/SHA256SUMS.txt).
+The Windows installer is unsigned. The v1.2.1 Mac packages lack Apple Developer ID signing and notarization. If your system blocks the app, you can [run from source](#run-from-source). The Linux portable build still needs desktop libraries listed in its `README.txt`. To check a download, compare its SHA-256 digest with [SHA256SUMS.txt](https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.2.1/SHA256SUMS.txt).
 
-Open **Help → Help** for this guide. **Help → About This App** shows your installed version, paper references and an offline quick start. Opening the dialog checks GitHub for the latest stable release. You can retry the check or open the release page to download an update.
+### Software updates
+
+**New in [v1.2.1](https://github.com/Shaochen4real/DVK_GUI/releases/tag/v1.2.1).** If you use v1.2.0 or earlier, install the package for your system above to enable automatic update reminders. Save your work before upgrading.
+
+DVK GUI checks GitHub in the background at startup on desktop and Android. A dialog appears only when a newer stable release is available. It shows the release notes and a download for your system. Downloads open in your browser.
+
+On Mac, DVK GUI checks your processor and macOS version and offers a DMG when available. Debian and Ubuntu systems prefer the DEB package. Other supported Linux systems use the portable archive. If no matching package is listed, use the GitHub link to review the available files.
+
+Choose **Ignore update** to dismiss the reminder until the next launch. To skip that version on future launches, select **Remember this choice** before choosing **Ignore update**. The box starts unchecked. A newer release will prompt you again.
+
+You can check manually even for a version you skipped. Open **Help → About This App** on desktop or **Help and About → Check for updates** on Android. On desktop, **About This App** also shows your installed version, paper references and an offline quick start. Open **Help → Help** for this guide.
 
 ## First analysis
 
-Use the synthetic specimen **S01** to reproduce the opening figure. Download the [v1.2.0 source ZIP](https://github.com/Shaochen4real/DVK_GUI/archive/refs/tags/v1.2.0.zip), extract it, and open the `examples` folder. If you already have the repository, the same files are in [examples](examples/).
+Use the synthetic specimen **S01** to reproduce the opening figure. Download the [v1.2.1 source ZIP](https://github.com/Shaochen4real/DVK_GUI/archive/refs/tags/v1.2.1.zip), extract it, and open the `examples` folder. If you already have the repository, the same files are in [examples](examples/).
 
 1. Open **File → Read Data**. Choose [R1.csv](examples/R1.csv) for Round 1, [R2.csv](examples/R2.csv) for Round 2, and [lab_field.csv](examples/lab_field.csv) for the laboratory field.
 2. Click **Process Data**. The first specimen appears automatically. For larger datasets, use the arrows beside **Current Specimen** to move through the list, or select a specimen directly. Each specimen keeps its own temperature range.
@@ -87,11 +97,11 @@ Prepare two measurement tables and one laboratory field table. Use CSV, tab-deli
 
 **Enter magnetic moments in A·m² in both rounds.** Use numbers, including scientific notation, without unit symbols in the cells. The importer keeps floating-point precision without rounding to four significant digits or applying a scale factor. For example, 0.93 µA·m² is `9.3e-7` A·m². Multiply values in µA·m² by 10⁻⁶ or values in emu by 10⁻³ before import. Leave values already in A·m² unchanged.
 
-**Earlier files and projects.** The previous importer multiplied every moment by 10⁻⁶. The updated v1.2.0 reads the original numbers directly, including when reopening a project. Check the source units before comparing absolute moments. If the original files used µA·m², convert both rounds and reimport them. The updated example files already use A·m².
+**Earlier files and projects.** Earlier builds multiplied every moment by 10⁻⁶. Since the refreshed v1.2.0 release, DVK GUI reads the original numbers directly, including when reopening a project. Check the source units before comparing absolute moments. If the original files used µA·m², convert both rounds and reimport them. The updated example files already use A·m².
 
 The optional [temperature file](examples/temperatures.csv) uses `specimen`, `lower temperature (°C)` and `upper temperature (°C)`.
 
-**Supply all three files in the v1.2.0 import dialog.** The round examples also contain `lab_f`, but the importer takes the field from the separate table. Give each specimen one field row. If the same identifier appears twice, the first entry is used.
+**Supply all three files in the desktop import dialog.** The round examples also contain `lab_f`, but the importer takes the field from the separate table. Give each specimen one field row. If the same identifier appears twice, the first entry is used.
 
 Keep specimen names identical across files. An identifier such as `S01` avoids losing leading zeros when a spreadsheet interprets a name as a number. Use **File → Data View** to inspect each loaded table. Check that the two rounds share the temperatures you want to fit.
 

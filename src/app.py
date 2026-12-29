@@ -27,6 +27,7 @@ def main():
     from main_window import MainWindow
     from branding import application_icon
     from app_version import APP_VERSION
+    from about_dialog import check_on_startup
 
     if sys.platform == "win32":
         # Match the Start menu and desktop shortcuts before Qt creates windows.
@@ -46,6 +47,7 @@ def main():
     app.setWindowIcon(application_icon())
     window=MainWindow()
     window.show()
+    check_on_startup(window)
 
     sys.exit(app.exec())
 

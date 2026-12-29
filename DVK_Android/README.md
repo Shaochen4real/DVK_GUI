@@ -6,7 +6,7 @@
 
 <p align="center">
   Offline paleointensity analysis from paired RESET demagnetization measurements<br>
-  <a href="https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.2.0/DVK_GUI_1.2.0_Android.apk"><strong>Download Android APK · v1.2.0</strong></a>
+  <a href="https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.2.1/DVK_GUI_1.2.1_Android.apk"><strong>Download Android APK · v1.2.1</strong></a>
   · <a href="../examples/">Example data</a>
   · <a href="../README.md">Desktop guide</a>
 </p>
@@ -24,6 +24,10 @@ Open the APK on **Android 8.0 or later**. If Android prompts you, allow your fil
 The app runs locally in Android System WebView. No server or Python installation is required. If the opening screen stalls or a compressed file fails to open, update Android System WebView or Chrome and reopen DVK GUI.
 
 See the [installation guide](release/INSTALL.txt) for the official signing certificate fingerprint and steps to verify your APK.
+
+Starting with v1.2.1, DVK GUI checks GitHub in the background at startup. Only a newer stable release triggers a reminder. Tap **Download APK** to start the download in your browser, or **GitHub** to review all files. The app uses its Internet permission for update checks. Analysis stays offline and no project or measurement data is sent.
+
+Tap **Ignore update** to dismiss the reminder until the next launch. Select **Remember this choice** first to skip startup reminders for that version only. The box starts unchecked. **Help and About → Check for updates** still shows skipped releases.
 
 ## Try the built-in specimen
 
@@ -116,7 +120,7 @@ S02/
 
 Android opens compatible DVK and ipRESET version 1 projects and saves DVK version 1. Projects can be up to 76 MiB. Saved ranges, screening rules, styles and zoom travel with the project. The Android fit uses shared primary steps. Check steps are excluded. Review datasets with different round endpoints in the [desktop application](../README.md).
 
-Android uses its system file picker and exports batches as ZIP files. PDF figures contain high-resolution raster images. Choose SVG for vector output. Plot labels request Arial with an upright unit style. Devices without Arial substitute a system sans-serif font. **Help and About** opens the user guide or the latest release in an external browser.
+Android uses its system file picker and exports batches as ZIP files. PDF figures contain high-resolution raster images. Choose SVG for vector output. Plot labels request Arial with an upright unit style. Devices without Arial substitute a system sans-serif font. **Help and About → User guide** opens this guide in an external browser.
 
 ## Build from source
 
