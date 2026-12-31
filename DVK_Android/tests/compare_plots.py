@@ -20,6 +20,7 @@ from matplotlib.legend import Legend
 from matplotlib.text import Text
 from src import mqPintGUI as mq
 from src.config import LayoutConfig as Config
+from src.temperature_labels import _step_indices
 
 
 def displayed(raw):
@@ -75,8 +76,9 @@ def desktop_plot(sample, index, title):
     # Use the actual artists, including legend text and temperature annotations.
     captions = [displayed(t.get_text()) for t in fig.findobj(Text) if t.get_visible()]
     labels = [s for s in captions if s and not re.fullmatch(r"[+−\-\d.]+", s)]
-    labels.extend(displayed(t.get_text()) for t in ax.texts if t.get_visible()
-                  and re.fullmatch(r"\d+", t.get_text()))
+    if index not in (2, 3):
+        labels.extend(displayed(t.get_text()) for t in ax.texts if t.get_visible()
+                      and re.fullmatch(r"\d+", t.get_text()))
     assert all(t.get_text() in labels for legend in fig.findobj(Legend) for t in legend.get_texts())
     if index < 4:
         lines = ax.lines[:1 if index == 0 else 2]
@@ -107,6 +109,22 @@ def check_markers(svg, expected):
         np.testing.assert_allclose(pixels[:, axis], slope*values+intercept, atol=0.002)
 
 
+def check_zij_steps(svg, xy, sample, index):
+    """Compare the desktop selector at the actual size of the Android track."""
+    run = (sample.specimen1, sample.specimen2)[index - 2]
+    n = len(run.IZZI)
+    column = int(np.argmax(np.sum(xy[:, 1].reshape(2, n) ** 2, axis=1)))
+    group = svg.find(".//{*}g[@data-projection]")
+    assert group.get("data-projection") == ("N", "UP")[column]
+    markers = [node for node in svg.findall(".//{*}circle") if node.find("{*}title") is not None]
+    pixels = np.array([[float(p.get("cx")), float(p.get("cy"))] for p in markers]).reshape(2, n, 2)
+    temps = run.IZZI.temp_step.to_numpy(dtype=float)
+    indices = _step_indices(temps, pixels[column], float(group.get("font-size")) / 9)
+    labels = group.findall("{*}text")
+    assert [t.text for t in labels] == ["NRM" if not i else f"{temps[i]:g}" for i in indices]
+    np.testing.assert_allclose([float(t.get("data-step")) for t in labels], temps[indices])
+
+
 def main():
     failures = []
     for scale, bounds in [(1, (0,580)), (1e6, (100,400)), (1e10, (100,400))]:
@@ -130,6 +148,8 @@ def main():
             np.testing.assert_allclose(actual, xy, rtol=1e-9, atol=1e-14, err_msg=title)
             if i < 2:
                 check_markers(svg, xy)
+            elif i < 4:
+                check_zij_steps(svg, xy, sample, i)
         print(f"Checked six rendered plots at moment scale {scale:g}, range {bounds}")
     if failures:
         raise AssertionError("\n".join(failures))

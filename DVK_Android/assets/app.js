@@ -347,15 +347,15 @@
   // Match Config.PLOT_TITLES in the desktop app. Keep each exported SVG
   // independent so repeated marker and clip-path IDs cannot collide.
   const plots = [
-    ["reset", "RESET", (s,w) => MainPlots.draw(s,w,"reset")],
-    ["mt", "Magnetization versus temperature", (s,w) => MainPlots.draw(s,w,"mt")],
-    ["r1-zij", "Round 1 Zijderveld", (s,w) => Zij.draw(s,w,1)],
-    ["r2-zij", "Round 2 Zijderveld", (s,w) => Zij.draw(s,w,2)],
+    ["reset", "RESET", (s,w,style) => MainPlots.draw(s,w,"reset",style)],
+    ["mt", "Magnetization versus temperature", (s,w,style) => MainPlots.draw(s,w,"mt",style)],
+    ["r1-zij", "Round 1 Zijderveld", (s,w,style) => Zij.draw(s,w,1,style)],
+    ["r2-zij", "Round 2 Zijderveld", (s,w,style) => Zij.draw(s,w,2,style)],
     ["r1-polar", "Round 1 equal-area", (s,w) => Polar.draw(s,w,1)],
     ["r2-polar", "Round 2 equal-area", (s,w) => Polar.draw(s,w,2)]
   ];
   const plotKeys=Object.keys(Projects.styles);
-  const exportLabels=[...plots.map(p=>p[1]),"All six plots (3 rows × 2 columns)"];
+  const exportLabels=[...plots.map(p=>p[1]),"All six plots (A4 portrait, 3 rows × 2 columns)"];
   const summary=(i)=>Exports.values(data.samples[i],fits[i]);
   const fieldKeys=["specimen_name","lowerTemp","upperTemp","B_reset","B_resetsigma_2x","RESETlabB","n",
     "R1mad_free","R1dang","R2mad_free","R2dang","beta","frac","q","f","g","gap_max","scat","cal"];
@@ -530,7 +530,7 @@
           if(canceled) return;
           const combined=j===plots.length;
           const path=(panels.length>1?stem+"/":"")+stem+"_"+(combined?"Combined":plotKeys[j])+"."+format;
-          const svg=combined ? Exports.combined(plots.map((p,k)=>styledPlot(s,fit,k).svg),exportLabels)
+          const svg=combined ? Exports.combined(plots.map((p,k)=>styledPlot(s,fit,k,true).svg))
                              : styledPlot(s,fit,j).svg;
           archive.add(path,await Exports.image(svg,format));
           row.push({path});
@@ -602,19 +602,33 @@
     $("chartPanel").style.setProperty("--plot-size",data.zoom*250+"%");
     $("styleDialog").close(); render();
   };
-  function styledPlot(s,w,index) {
-    const plot=plots[index][2](s,w),key=plotKeys[index],defs=Projects.styles[key];
+  function styledPlot(s,w,index,combined=false) {
+    const key=plotKeys[index],defs=Projects.styles[key];
     const settings={...defs,...data.styles[key]};
+    const num=k=>finite(settings[k])?Math.max(0,Math.min(50,settings[k])):defs[k];
+    // Use the final marker footprint when reserving space for labels.
+    const factor=combined?[.47,.5,.47,.47,.72,.72][index]:[.62,.62,.57,.57,.925,.925][index];
+    const ringFactor=combined?.53:.67;
+    const lineFactor=combined?.75:1;
+    const radius=index===0?num("marksize")*factor*(settings.IZZImarker==="o"?1:1.35):
+      index===2||index===3?num("markersize")*ringFactor:0;
+    const plot=plots[index][2](s,w,{combined,radius,fitWidth:num("pcalinewidth")*lineFactor});
     const doc=new DOMParser().parseFromString(plot.svg,"image/svg+xml");
     const root=doc.documentElement;
     if(root.localName!=="svg") throw Error("Could not render "+plots[index][1]);
-    const num=k=>finite(settings[k])?Math.max(0,Math.min(50,settings[k])):defs[k];
+    if(combined) {
+      // The A4 page supplies its own panel headings and background.
+      root.querySelector("text").remove();
+      root.querySelector("rect").remove();
+      root.setAttribute("font-size","12.5");
+      root.querySelectorAll("[data-axis]").forEach(el=>el.setAttribute("font-size","14"));
+    }
     const color=k=>/^#[a-f\d]{6}$/i.test(settings[k])?settings[k]:defs[k];
     function stroke(el,k,width) {
       const pattern=dash[settings[k]];
       if(pattern) el.setAttribute("stroke-dasharray",pattern);
       else el.removeAttribute("stroke-dasharray");
-      if(width!=null) el.setAttribute("stroke-width",width);
+      if(width!=null) el.setAttribute("stroke-width",width*lineFactor);
     }
     const paths=root.querySelectorAll("polyline");
     if(index===0) {
@@ -629,7 +643,7 @@
     else if(index<4) root.querySelectorAll('path[stroke="#111"]').forEach(p=>{
       if(p.getAttribute("d").split("L").length>2) stroke(p,"linestyle",num("linewidth"));
     });
-    else paths.forEach(p=>p.setAttribute("stroke-width",num("linewidth")));
+    else paths.forEach(p=>p.setAttribute("stroke-width",num("linewidth")*lineFactor));
     const circles=Array.from(root.querySelectorAll("circle"));
     circles.forEach((p,j)=>{
       if(+p.getAttribute("r")>10) return;
@@ -638,9 +652,10 @@
         const round=index===0?"":(j<plot.points.length/2||j===plot.points.length?"R1":"R2");
         const k=round||"IZZI";
         marker=settings[k+"marker"];
-        r=num(round+"marksize")*.62;
+        r=num(round+"marksize")*factor;
         if(p.getAttribute("fill")!=="white") p.setAttribute("fill",color((round||"ZI")+"color"));
-      } else r=num("markersize")*(index<4?(p.getAttribute("fill")==="none"?.67:.57):.925);
+      } else r=num("markersize")*(index<4 && p.getAttribute("fill")==="none"?ringFactor:factor);
+      if(combined) p.setAttribute("stroke-width","1");
       p.setAttribute("r",r);
       if(marker==="o" || !Object.prototype.hasOwnProperty.call(markers,marker)) return;
       const shape=doc.createElementNS(root.namespaceURI,"path");

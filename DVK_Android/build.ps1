@@ -35,7 +35,7 @@ if ($InitKey) {
 if (!(Test-Path $ks)) { throw 'Missing signing key. Restore it or use -InitKey for the first release only.' }
 Push-Location $PSScriptRoot
 try {
-    foreach ($file in 'index.html','app.js','style.css','input.js','engine.js','mainplots.js','polar.js','zij.js','project.js','heatmap.js') {
+    foreach ($file in 'index.html','app.js','style.css','input.js','engine.js','temperature-labels.js','mainplots.js','polar.js','zij.js','project.js','heatmap.js','exports.js') {
         if (!(Test-Path "assets\$file")) { throw "Missing asset $file" }
     }
     [xml]$manifest = Get-Content AndroidManifest.xml -Raw

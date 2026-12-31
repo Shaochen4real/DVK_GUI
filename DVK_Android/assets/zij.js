@@ -2,6 +2,7 @@
 // including its component order, signs, axis captions and arrow orientation.
 (function (root) {
   "use strict";
+  const labels=root.TemperatureLabels || require("./temperature-labels.js");
   const finite = Number.isFinite;
   const colors = ["#E45F2B", "#2A88FA"];
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -34,7 +35,7 @@
     return span/step<4 ? step/2 : step;
   }
 
-  function draw(sample,fit,round) {
+  function draw(sample,fit,round,style={}) {
     const title="R"+round+"zplot";
     const legend="Filled circles show N and open circles show UP. Orange and blue rings mark the selected steps. Each arrow shows the principal axis of its selected projection and points toward the first selected step. Temperatures are in °C and moments are in A·m².";
     const rows=sample["r"+round].filter(p => Array.isArray(p.v) && p.v.length===3 && p.v.every(finite) && finite(p.t));
@@ -64,25 +65,46 @@
     const X=x=>pos(206+(x-(xmin+xmax)/2)*scale);
     const Y=y=>pos(207-(y-(ymin+ymax)/2)*scale);
     const x0=X(0),y0=Y(0);
-    const boxes=points.map(p=>[X(p.x)-7,Y(p.y)-7,X(p.x)+7,Y(p.y)+7]);
+    const projected=series.map(track=>track.map(p=>[X(p.x),Y(p.y),p.t]));
+    const radius=style.radius??5.3;
+    const segments=projected.flatMap(track=>labels.track(track,radius));
+    const boxes=[];
+    segments.push([[X(xmin),y0],[X(xmax),y0],2],[[x0,Y(ymin)],[x0,Y(ymax)],2]);
     const label=(x,y,text,attrs="") => parts.push('<text x="'+pos(x)+'" y="'+pos(y)+'" '+attrs+'>'+text+'</text>');
     const path=(d,attrs='stroke="#111" fill="none"')=>parts.push('<path d="'+d+'" '+attrs+'/>');
     path("M"+X(xmin)+" "+y0+"H"+X(xmax)+"M"+x0+" "+Y(ymin)+"V"+Y(ymax));
-    label(clamp(x0,104,315),Y(ymax)-12,"N ● UP ○ "+unit,'text-anchor="middle" font-size="16"');
-    parts.push('<text transform="translate('+pos(X(xmax)+23)+' '+clamp(y0,111,289)+') rotate(90)" text-anchor="middle" font-size="16">E '+unit+'</text>');
-    for (let i=Math.ceil(xmin/step-1e-9); i<=Math.floor(xmax/step+1e-9); i++) {
-      const x=X(i*step), width=tick(i).length*4.5;
-      path("M"+x+" "+y0+"v5");
-      if (!i) continue;
-      label(x,y0+20,tick(i),'text-anchor="middle"');
-      boxes.push([x-width,y0+4,x+width,y0+22]);
+    const nx=clamp(x0,104,315),ny=Y(ymax)-12,ex=X(xmax)+29,ey=clamp(y0,111,289);
+    const north="N ● UP ○ "+unit,east="E "+unit;
+    const nw=labels.width(north,16)/2,ew=labels.width(east,16)/2;
+    label(nx,ny,north,'text-anchor="middle" font-size="16"');
+    parts.push('<text transform="translate('+pos(ex)+' '+ey+') rotate(90)" text-anchor="middle" font-size="16">'+east+'</text>');
+    boxes.push([nx-nw-2,ny-16,nx+nw+2,ny+5],[ex-6,ey-ew-2,ex+16,ey+ew+2]);
+
+    // Keep ticks together on the less crowded side of each axis.
+    function ticks(horizontal,min,max) {
+      const entries=[];
+      for(let i=Math.ceil(min/step-1e-9);i<=Math.floor(max/step+1e-9);i++) {
+        if(i) entries.push({at:horizontal?X(i*step):Y(i*step),text:tick(i)});
+      }
+      function side(sign) {
+        const items=entries.map(({at,text})=>{
+          const half=labels.width(text,15)/2;
+          const x=horizontal?at:x0-sign*(half+9),y=horizontal?y0+sign*15:at;
+          return {at,x,y,text,box:[x-half-2,y-9,x+half+2,y+9]};
+        });
+        const cost=items.filter(item=>segments.some(seg=>labels.hits(item.box,seg))).length;
+        return {items,cost,sign};
+      }
+      const normal=side(1),other=side(-1);
+      const {items,sign}=normal.cost<=other.cost?normal:other;
+      for(const {at,x,y,text,box} of items) {
+        path(horizontal?"M"+at+" "+y0+"v"+5*sign:"M"+x0+" "+at+"h"+(-5*sign));
+        label(x,y+5,text,'text-anchor="middle"');
+        boxes.push(box);
+      }
     }
-    for (let i=Math.ceil(ymin/step-1e-9); i<=Math.floor(ymax/step+1e-9); i++) {
-      const y=Y(i*step);
-      path("M"+x0+" "+y+"h-5");
-      label(x0-9,y+5,tick(i),'text-anchor="end"');
-      boxes.push([x0-10-tick(i).length*9,y-9,x0-7,y+7]);
-    }
+    ticks(true,xmin,xmax);
+    ticks(false,ymin,ymax);
     for (const [i,track] of series.entries()) {
       path(track.map((p,j)=>(j?"L":"M")+X(p.x)+" "+Y(p.y)).join(""));
       for (const p of track) {
@@ -97,30 +119,17 @@
       const x=X(axis.tip.x),y=Y(axis.tip.y),a=X(axis.tail.x),b=Y(axis.tail.y);
       const length=Math.hypot(x-a,y-b);
       if (length<1) continue;
+      segments.push([[x,y],[a,b],6]);
       const head=Math.min(15,length/2),angle=Math.atan2(y-b,x-a)*180/Math.PI;
       parts.push('<g opacity=".63" fill="'+colors[i]+'" transform="translate('+x+" "+y+') rotate('+angle+')">');
       path("M0 0L-"+head+" "+head*.4+"V1.8H-"+length+"V-1.8H-"+head+"V-"+head*.4+"Z","");
       parts.push("</g>");
     }
-    // Keep temperature labels near the filled circles without covering symbols.
-    const stride=Math.max(1,Math.floor(rows.length/5));
-    for (let j=0;j<rows.length;j=j===0?1:j+stride) {
-      const p=series[0][j],x=X(p.x),y=Y(p.y),text=j?String(Math.trunc(p.t)):"NRM";
-      const w=text.length*4.8+2;
-      let best=null;
-      for (const distance of [16,26,39,54]) {
-        for (const [dx,dy] of [[0,-1],[1,-1],[-1,-1],[0,1],[1,1],[-1,1],[1,0],[-1,0]]) {
-          const u=clamp(x+dx*(distance+w/2),w+4,396-w),v=clamp(y+dy*distance,70,357);
-          const box=[u-w,v-9,u+w,v+9];
-          const hits=boxes.filter(b=>box[0]<b[2] && box[2]>b[0] && box[1]<b[3] && box[3]>b[1]).length;
-          const score=hits*500+Math.hypot(u-x,v-y);
-          if (!best || score<best.score) best={u,v,box,score};
-        }
-      }
-      boxes.push(best.box);
-      if (Math.hypot(best.u-x,best.v-y)>32) path("M"+x+" "+y+"L"+best.u+" "+best.v,'stroke="#999" stroke-width=".65"');
-      label(best.u,best.v+5,text,'text-anchor="middle" fill="#666" stroke="white" stroke-width="3" paint-order="stroke"');
-    }
+    // Both projections have the same E values and number of measurements.
+    const strength=series.map(track=>track.reduce((sum,p)=>sum+p.y*p.y,0));
+    const dominant=strength[1]>strength[0]?1:0;
+    parts.push(labels.draw({points:projected[dominant],segments,boxes,radius,origin:x0,
+      projection:series[dominant][0].name,bounds:[4,35,416,366],size:style.combined?12.5:14}));
     return finish();
   }
 

@@ -72,7 +72,7 @@ const input = require("../assets/input.js");
       }
       console.log(format,"OK",bytes.length);
     }
-    for(const format of ["SVG","PNG"]) {
+    for(const format of ["SVG","PNG","PDF","TIFF","JPEG"]) {
       await page.click("#figures");
       await page.locator("#choices button").nth(1).click();
       await page.locator(".checks").first().locator("input").first().check();
@@ -84,10 +84,22 @@ const input = require("../assets/input.js");
       const image=Buffer.from(await read("S01_Combined."+format.toLowerCase()));
       if(format==="SVG") {
         assert.equal((image.toString().match(/viewBox="0 0 420 370"/g)||[]).length,6);
-        assert.match(image.toString(),/translate\(420 808\)/);
+        assert.match(image.toString(),/width="210mm" height="297mm"/);
+        assert.deepEqual([...image.toString().matchAll(/>([A-F])<\/text>/g)].map(m=>m[1]),[..."ABCDEF"]);
+        assert.doesNotMatch(image.toString(),/>R1zplot<\/text>|NaN|Infinity/);
+        assert.match(image.toString(),/>Zijderveld · Round 2<\/text>/);
+      } else if(format==="PNG") {
+        assert.equal(image.readUInt32BE(16),2480);
+        assert.equal(image.readUInt32BE(20),3508);
+        assert.equal(image.readUInt32BE(image.indexOf("pHYs")+4),11811);
+      } else if(format==="PDF") {
+        assert.match(image.toString("latin1"),/\/MediaBox \[0 0 595\.27559\d* 841\.88976\d*\]/);
+      } else if(format==="JPEG") {
+        assert.equal(image.readUInt16BE(14),300);
+        assert.equal(image.readUInt16BE(16),300);
       } else {
-        assert.equal(image.readUInt32BE(16),2520);
-        assert.equal(image.readUInt32BE(20),3636);
+        assert.equal(image.readUInt32LE(18),2480);
+        assert.equal(image.readUInt32LE(30),3508);
       }
       console.log("Combined",format,"OK",image.length);
     }

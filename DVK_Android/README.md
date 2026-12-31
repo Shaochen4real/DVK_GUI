@@ -98,7 +98,7 @@ Each specimen needs at least three temperatures shared by both rounds. The mobil
 
 ## Export figures and results
 
-1. Tap **Export Data → Export Figures**. All specimens and all six plots are checked initially. Use **None** and then check the items you want for a smaller export. To save one image per specimen, clear the figure list with **None** and select **All six plots (3 rows × 2 columns)**. The rows show RESET and moment versus temperature, both Zijderveld plots, then both equal-area plots. You can also select individual plots alongside the combined image.
+1. Tap **Export Data → Export Figures**. All specimens and all six plots are checked initially. Use **None** and then check the items you want for a smaller export. To save one image per specimen, clear the figure list with **None** and select **All six plots**. The rows show RESET and moment versus temperature, both Zijderveld plots, then both equal-area plots. You can also select individual plots alongside the combined image.
 2. Choose PNG (default), PDF, SVG, TIFF or JPEG. Tap **Save ZIP** and choose a destination in the Android file picker.
 3. Extract the ZIP and open **Specimen Summary.xlsx**. Each row contains the specimen, temperature interval, paleointensity, 2σ uncertainty, laboratory field, directional statistics, fit quality and links to the images.
 
@@ -114,6 +114,10 @@ S01_Combined.png
 ```
 
 If you select multiple figures, the ZIP puts each specimen’s images in a separate folder beside the workbook.
+
+The current source adds automatic temperature label placement and A4 export. RESET labels avoid markers and fitted lines. In each Zijderveld round, labels follow the stronger N or UP component, starting with NRM and the last measured step. Intermediate labels use measured temperatures that fit the available space.
+
+Combined figures use panels A–F on one portrait A4 page (210 × 297 mm). PNG, JPEG and TIFF exports are 2480 × 3508 pixels at 300 dpi. For printing at the intended size, choose PDF and print at 100%.
 
 ### Desktop compatibility
 

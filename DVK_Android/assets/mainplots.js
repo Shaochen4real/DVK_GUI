@@ -2,6 +2,7 @@
 // Keep physical coordinates in the data table. Only tick labels are scaled.
 (function(root) {
   "use strict";
+  const labels=root.TemperatureLabels || require("./temperature-labels.js");
   function exponent(max) {
     const e = max > 0 ? Math.floor(Math.log10(max)) : 0;
     return Math.abs(e) >= 2 ? e : 0;
@@ -10,7 +11,7 @@
     const power = String(e).split("").map(c => c==="-" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[+c]).join("");
     return "(" + (e ? "×10"+power : "") + "A·m²)";
   }
-  function draw(sample, fit, mode) {
+  function draw(sample, fit, mode, style={}) {
     const mt = mode === "mt", title = mt ? "R1R2MTchange" : "Rresetplot";
     const r2 = new Map(sample.r2.map(p=>[p.t,p]));
     const pairs = sample.r1.filter(p=>r2.has(p.t));
@@ -29,8 +30,9 @@
     const ylabel=(mt?"Magnetization ":"NRM remaining ")+unit(ye);
     const legend=mt?"Blue marks NRM remaining and red marks CoRM remaining in the selected range.":
       "Green marks the selected range. The dashed line shows the fit when available. Numbers indicate temperature in °C.";
-    const left=67,right=400,top=42,bottom=312;
-    const xmaxView=(xmax||1)*(mt?1.025:1.1),ymaxView=(ymax||1)*(mt?1.05:1.1);
+    const left=67,right=400,top=style.combined?10:42,bottom=312;
+    const frame='<rect x="'+left+'" y="'+top+'" width="'+(right-left)+'" height="'+(bottom-top)+'"';
+    const xmaxView=(xmax||1)*(mt?1.025:1.1),ymaxView=(ymax||1)*(mt?(style.combined?1.23:1.05):1.1);
     const x=v=>left+v/xmaxView*(right-left),y=v=>bottom-v/ymaxView*(bottom-top);
     const line=(ps,attr="")=>'<polyline fill="none" stroke="black" stroke-width="1.4" points="'+
       ps.map(p=>x(p.x)+","+y(p.y)).join(" ")+'" '+attr+'/>';
@@ -39,7 +41,7 @@
     let svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 370" role="img" aria-label="'+title+
       '" font-family="Arial, sans-serif" font-style="normal" font-size="14" fill="black"><title>'+title+'</title><desc>'+legend+
       '</desc><rect width="420" height="370" fill="white"/><text x="14" y="24" text-anchor="start" font-size="18" font-weight="bold">'+title+'</text>'+
-      '<rect x="67" y="42" width="333" height="270" stroke="black" fill="none"/>';
+      frame+' stroke="black" fill="none"/>';
     function ticks(horizontal,max,e) {
       const scale=10**e,limit=max/scale,base=10**Math.floor(Math.log10(limit/5));
       const step=([1,2,2.5,5,10].find(n=>n*base>=limit/6.5)||10)*base;
@@ -53,8 +55,12 @@
     }
     ticks(true,xmaxView,xe); ticks(false,ymaxView,ye);
     svg+='<text data-axis="x" x="233" y="359" text-anchor="middle" font-size="17">'+xlabel+
-      '</text><text data-axis="y" transform="translate(17 177) rotate(-90)" text-anchor="middle" font-size="17">'+ylabel+'</text>';
+      '</text><text data-axis="y" transform="translate(17 '+(top+bottom)/2+') rotate(-90)" text-anchor="middle" font-size="17">'+ylabel+'</text>';
     for(const s of series) svg+=line(s.points);
+    const screen=p=>[x(p.x),y(p.y),p.t];
+    const anchors=points.map(screen);
+    const radius=style.radius??5;
+    const segments=mt?[]:labels.track([...anchors,screen(end)],radius);
     if(!mt) {
       svg+=line([points[points.length-1],end])+circle(x(end.x),y(0),"white","Initial CoRM");
       if(Number.isFinite(fit.intercept) && fit.slope && Number.isFinite(-fit.intercept/fit.slope)) {
@@ -63,7 +69,8 @@
           const xs=points.filter(selected).map(p=>p.x);
           fitLine=[Math.min(...xs),Math.max(...xs)].map(x=>({x,y:fit.slope*x+fit.intercept}));
         }
-        svg+='<defs><clipPath id="reset-frame"><rect x="67" y="42" width="333" height="270"/></clipPath></defs>'+
+        segments.push([...fitLine.map(screen),2+(style.fitWidth??3)/2]);
+        svg+='<defs><clipPath id="reset-frame">'+frame+'/></clipPath></defs>'+
           line(fitLine,'clip-path="url(#reset-frame)" stroke-dasharray="7 4" opacity=".55" ');
       }
     }
@@ -71,26 +78,13 @@
       svg+=circle(x(p.x),y(p.y),selected(p)?s.color:"white",p.t+" °C",mt?4.2:5);
     if(mt) {
       series.forEach((s,i)=>{
-        const cy=62+i*22;
+        const cy=top+20+i*22;
         svg+='<path stroke="black" d="M231 '+cy+'h30"/>'+circle(246,cy,s.color,s.name)+
           '<text x="268" y="'+(cy+5)+'">'+s.name+'</text>';
       });
     } else {
-      // Prefer the upper right of each marker, moving labels around nearby points.
-      const boxes=points.concat(end).map(p=>[x(p.x)-6,y(p.y)-6,x(p.x)+6,y(p.y)+6]);
-      for(const p of points.slice(1)) {
-        const label=String(Math.trunc(p.t)),w=label.length*7.5,px=x(p.x),py=y(p.y);
-        let best=null,score=Infinity;
-        for(const d of [8,18,30,44,60]) for(const [dx,dy] of [[d,-d],[d,d+10],[-d-w,-d],[-d-w,d+10]]) {
-          const a=Math.max(left+2,Math.min(right-w-2,px+dx)),b=Math.max(top+14,Math.min(bottom-4,py+dy));
-          const overlaps=boxes.filter(([l,t,r,h])=>a<r && a+w>l && b-12<h && b+3>t).length;
-          const cost=overlaps*1000+d;
-          if(cost<score) { score=cost; best=[a,b]; }
-        }
-        const [a,b]=best;
-        boxes.push([a-1,b-12,a+w+1,b+3]);
-        svg+='<text x="'+a+'" y="'+b+'" fill="#777" font-size="13">'+label+'</text>';
-      }
+      svg+=labels.draw({points:anchors,segments,radius,size:style.combined?12.5:13,
+        bounds:[left+2,top+2,right-2,bottom-2]});
     }
     return {title,points,legend,xlabel,ylabel,svg:svg+"</svg>"};
   }

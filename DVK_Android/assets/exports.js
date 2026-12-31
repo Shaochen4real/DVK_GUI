@@ -57,7 +57,7 @@
     });
   }
   // One page containing the high-resolution JPEG. Offsets count bytes, not characters.
-  async function pdf(jpeg,w,h) {
+  async function pdf(jpeg,w,h,a4) {
     const parts=[],offsets=[];
     let size=0;
     function add(part) {
@@ -65,7 +65,7 @@
       parts.push(bytes); size+=bytes.length;
     }
     function obj(s) { offsets.push(size); add(offsets.length+" 0 obj\n"+s+"\nendobj\n"); }
-    const a=w*72/300,b=h*72/300;
+    const a=a4?210*72/25.4:w*72/300,b=a4?297*72/25.4:h*72/300;
     add("%PDF-1.4\n");
     obj("<< /Type /Catalog /Pages 2 0 R >>");
     obj("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
@@ -99,25 +99,70 @@
     }
     return bytes;
   }
-  function combined(panels,labels) {
-    // Each source SVG keeps its native 420 × 370 viewBox and uniform scale.
+  function combined(panels) {
+    // Five page units per mm. Match the desktop header positions and preserve
+    // equal scales on the two orthogonal and two circular projections.
+    const titles=["RESET plot","Moment vs. temperature","Zijderveld · Round 1",
+      "Zijderveld · Round 2","Equal area · Round 1","Equal area · Round 2"];
     const cells=panels.map((svg,i)=>{
-      const x=i%2*420,y=Math.floor(i/2)*404;
-      return '<g transform="translate('+x+' '+y+')">'+
-        '<text x="210" y="24" text-anchor="middle" font-family="Arial, sans-serif" font-size="17" font-weight="bold">'+
-        labels[i]+'</text>'+svg.replace('<svg ','<svg y="34" width="420" height="370" ')+'</g>';
+      const col=i%2,row=Math.floor(i/2),center=295+col*495;
+      const header=[50,555,1015][row],scale=[395/333,1.22,325/264][row];
+      const x=center-[233.5,206,210][row]*scale;
+      const y=[80-10*scale,785-207*scale,1100-75*scale][row];
+      return '<g font-weight="bold"><text x="'+(35+495*col)+'" y="'+(header+9)+'" font-size="25">'+
+        "ABCDEF"[i]+'</text><text x="'+center+'" y="'+(header+6)+'" text-anchor="middle" font-size="18.5">'+
+        titles[i]+'</text></g><g transform="translate('+x+' '+y+') scale('+scale+')">'+
+        svg.replace('<svg ','<svg width="420" height="370" ')+'</g>';
     });
-    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 1212">'+
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="210mm" height="297mm" viewBox="0 0 1050 1485" font-family="Arial, sans-serif">'+
       '<rect width="100%" height="100%" fill="white"/>'+cells.join("")+'</svg>';
+  }
+  // Canvas encoders default to screen density. Supply the print density
+  // without re-encoding any pixels or changing the individual plot exports.
+  function printDensity(bytes,format) {
+    const view=new DataView(bytes.buffer);
+    if(format==="png") {
+      let at=8;
+      while(at+12<=bytes.length) {
+        const type=view.getUint32(at+4);
+        if(type===0x70485973 || type===0x49444154) { // pHYs or first IDAT
+          const chunk=new Uint8Array(21),data=new DataView(chunk.buffer);
+          data.setUint32(0,9);
+          data.setUint32(4,0x70485973);
+          data.setUint32(8,11811);
+          data.setUint32(12,11811);
+          chunk[16]=1;
+          data.setUint32(17,root.DVKInput.crc32(chunk.subarray(4,17)));
+          if(type===0x70485973) { bytes.set(chunk,at); return bytes; }
+          const result=new Uint8Array(bytes.length+21);
+          result.set(bytes.subarray(0,at)); result.set(chunk,at); result.set(bytes.subarray(at),at+21);
+          return result;
+        }
+        at+=12+view.getUint32(at);
+      }
+    } else if(format==="jpeg") {
+      if(view.getUint16(2)!==0xffe0 || view.getUint32(6)!==0x4a464946) {
+        const result=new Uint8Array(bytes.length+18);
+        result.set([255,216,255,224,0,16,74,70,73,70,0,1,1,1,1,44,1,44,0,0]);
+        result.set(bytes.subarray(2),20);
+        return result;
+      }
+      bytes[13]=1;
+      view.setUint16(14,300);
+      view.setUint16(16,300);
+    }
+    return bytes;
   }
   async function image(svg,format) {
     if(format==="svg") return encode(svg);
     const img=new Image(),canvas=document.createElement("canvas");
     const [,width,height]=svg.match(/viewBox="0 0 (\d+) (\d+)"/);
     const scale=Math.min(4,Math.floor(4096/Math.max(width,height)));
-    const w=canvas.width=+width*scale,h=canvas.height=+height*scale;
+    const a4=svg.includes('width="210mm" height="297mm"');
+    const w=canvas.width=a4?2480:+width*scale,h=canvas.height=a4?3508:+height*scale;
     try {
-      img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg.replace("<svg ",'<svg width="'+w+'" height="'+h+'" '));
+      const source=svg.replace('width="210mm" height="297mm"','');
+      img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(source.replace("<svg ",'<svg width="'+w+'" height="'+h+'" '));
       await img.decode();
       const ctx=canvas.getContext("2d",{alpha:false});
       ctx.fillStyle="white";ctx.fillRect(0,0,w,h);ctx.drawImage(img,0,0,w,h);
@@ -125,7 +170,8 @@
       const blob=await new Promise(resolve=>canvas.toBlob(resolve,format==="png"?"image/png":"image/jpeg",.97));
       if(!blob) throw Error("Could not encode the figure.");
       const bytes=new Uint8Array(await blob.arrayBuffer());
-      return format==="pdf"?pdf(bytes,w,h):bytes;
+      if(format==="pdf") return pdf(bytes,w,h,a4);
+      return a4?printDensity(bytes,format):bytes;
     } finally { canvas.width=canvas.height=0; }
   }
   // Stream files to the native ZIP writer so memory use is bounded by one panel.
