@@ -6,7 +6,7 @@
 
 <p align="center">
   Offline paleointensity analysis from paired RESET demagnetization measurements<br>
-  <a href="https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.2.1/DVK_GUI_1.2.1_Android.apk"><strong>Download Android APK · v1.2.1</strong></a>
+  <a href="https://github.com/Shaochen4real/DVK_GUI/releases/download/v1.2.2/DVK_GUI_1.2.2_Android.apk"><strong>Download Android APK · v1.2.2</strong></a>
   · <a href="../examples/">Example data</a>
   · <a href="../README.md">Desktop guide</a>
 </p>
@@ -15,7 +15,7 @@ Use DVK GUI on a phone or tablet to inspect paired measurements, choose a temper
 
 ![DVK GUI for Android showing S01 at 100–400 °C, the RESET fit and the magnetization curves](docs/images/overview.png)
 
-*DVK GUI for Android v1.2.1 · S01 gives **44.843 ± 1.807 µT (2σ)** and **CAL = 0.9992** over 100–400 °C. The screenshots show the interface from the signed APK at tablet and phone widths.*
+*DVK GUI for Android v1.2.2 · S01 gives **44.843 ± 1.807 µT (2σ)** and **CAL = 0.9992** over 100–400 °C. The screenshots show the interface from the signed APK at tablet and phone widths.*
 
 ## Install
 
@@ -98,7 +98,7 @@ Each specimen needs at least three temperatures shared by both rounds. The mobil
 
 ## Export figures and results
 
-1. Tap **Export Data → Export Figures**. All specimens and all six plots are checked initially. Use **None** and then check the items you want for a smaller export. To save one image per specimen, clear the figure list with **None** and select **All six plots**. The rows show RESET and moment versus temperature, both Zijderveld plots, then both equal-area plots. You can also select individual plots alongside the combined image.
+1. Tap **Export Data → Export Figures**. All specimens and all six plots are checked initially. Use **None** and then check the items you want for a smaller export. To save one image per specimen, clear the figure list with **None** and select **All six plots (A4 portrait, 3 rows × 2 columns)**. The rows show RESET and moment versus temperature, both Zijderveld plots, then both equal-area plots. You can also select individual plots alongside the combined image.
 2. Choose PNG (default), PDF, SVG, TIFF or JPEG. Tap **Save ZIP** and choose a destination in the Android file picker.
 3. Extract the ZIP and open **Specimen Summary.xlsx**. Each row contains the specimen, temperature interval, paleointensity, 2σ uncertainty, laboratory field, directional statistics, fit quality and links to the images.
 
@@ -115,7 +115,7 @@ S01_Combined.png
 
 If you select multiple figures, the ZIP puts each specimen’s images in a separate folder beside the workbook.
 
-The current source adds automatic temperature label placement and A4 export. RESET labels avoid markers and fitted lines. In each Zijderveld round, labels follow the stronger N or UP component, starting with NRM and the last measured step. Intermediate labels use measured temperatures that fit the available space.
+Version 1.2.2 adds automatic temperature label placement and A4 export. RESET labels avoid markers and fitted lines. In each Zijderveld round, labels follow the stronger N or UP component, starting with NRM and the last measured step. Intermediate labels use measured temperatures that fit the available space.
 
 Combined figures use panels A–F on one portrait A4 page (210 × 297 mm). PNG, JPEG and TIFF exports are 2480 × 3508 pixels at 300 dpi. For printing at the intended size, choose PDF and print at 100%.
 
