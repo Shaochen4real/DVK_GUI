@@ -15,7 +15,7 @@ Use DVK GUI on a phone or tablet to inspect paired measurements, choose a temper
 
 ![DVK GUI for Android showing S01 at 100–400 °C, the RESET fit and the magnetization curves](docs/images/overview.png)
 
-*DVK GUI for Android v1.2.2 · S01 gives **44.843 ± 1.807 µT (2σ)** and **CAL = 0.9992** over 100–400 °C. The screenshots show the interface from the signed APK at tablet and phone widths.*
+*DVK GUI for Android v1.2.2 · S01 gives **44.843 ± 1.807 µT (2σ)** and **CAL = 0.9992** over 100–400 °C. The equal-area example below shows the latest source build. The other screenshots show the signed APK.*
 
 ## Install
 
@@ -56,9 +56,9 @@ For S01, the orange cell at **100–400 °C** has **4 neighbors** and **max ΔB 
 
 ### Read the equal-area plots
 
-![Round 1 and Round 2 equal-area plots with Down, Up and Fisher mean in each legend](docs/images/equal-area.png)
+![Round 1 and Round 2 equal-area plots with Down and Up in each legend](docs/images/equal-area.png)
 
-Filled circles show downward directions and open circles show upward directions. The **star** marks the Fisher mean for the selected interval. Its fill follows the same convention. The gray region shows the 95% confidence cone.
+Filled circles show downward directions and open circles show upward directions. The gray region shows the 95% confidence cone around the Fisher mean for the selected interval. The released v1.2.2 APK also marks the mean with a star.
 
 Tap **View plotted values** under either plot to see the individual measurements and the mean direction (D, I), sample count and α95. The legend stays inside the figure when you export it.
 

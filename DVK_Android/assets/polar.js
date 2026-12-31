@@ -61,21 +61,9 @@
       (inc<0 ? "white" : "black")+'"><title>'+label+'</title></circle>';
   }
 
-  function star(x,y,inc) {
-    const vertices = [];
-    for (let j=0; j<10; j++) {
-      const r = j%2 ? 3.7 : 9, a = j*Math.PI/5;
-      vertices.push(fmt(x+r*Math.sin(a))+","+fmt(y-r*Math.cos(a)));
-    }
-    return '<polygon stroke="black" stroke-width="1" fill="'+(inc<0 ? "white" : "black")+
-      '" points="'+vertices.join(" ")+'"><title>Fisher Mean '+(inc<0 ? "Up" : "Down")+'</title></polygon>';
-  }
-
-  function legendRow(mean) {
-    const directions = circle(94,36,1,"Down",5)+'<text x="127" y="41">Down</text>'+
-      circle(167,36,-1,"Up",5)+'<text x="190" y="41">Up</text>';
-    if (!mean) return '<g transform="translate(64 0)">'+directions+'</g>';
-    return directions+star(228,36,mean.inc)+'<text x="287" y="41">Fisher mean</text>';
+  function legendRow() {
+    return circle(158,36,1,"Down",5)+'<text x="191" y="41">Down</text>'+
+      circle(231,36,-1,"Up",5)+'<text x="254" y="41">Up</text>';
   }
 
   function grid() {
@@ -102,7 +90,7 @@
     }
     const mean = fisher(points);
     const legend = "Equal area. X = declination (°), Y = inclination (°). "+
-      (mean ? "Star = Fisher mean (n = "+mean.n+", D = "+mean.dec.toFixed(2)+"°, I = "+
+      (mean ? "Fisher mean (n = "+mean.n+", D = "+mean.dec.toFixed(2)+"°, I = "+
         mean.inc.toFixed(2)+"°). Gray = α95 ("+mean.alpha.toFixed(2)+"°)." :
         points.length ? "No defined Fisher mean." : "No directional data in this range.");
     const coords = points.map(p => project(p.x,p.y));
@@ -110,11 +98,11 @@
       'font-family="Arial, sans-serif" font-style="normal" font-size="15" text-anchor="middle" fill="black">'+
       '<title>'+title+'</title><desc>'+legend+'</desc><rect width="420" height="370" fill="white"/>'+
       '<text x="14" y="24" text-anchor="start" font-size="18" font-weight="bold">'+title+'</text>'+
-      legendRow(mean)+grid()+
+      legendRow()+grid()+
       (points.length>1 ? '<polyline stroke="black" stroke-width="1.4" stroke-dasharray="6 3" fill="none" points="'+
         coords.map(p => p.join(",")).join(" ")+'"/>' : "")+
       points.map((p,j) => circle(...coords[j],p.y,p.t+" °C, D = "+p.x.toFixed(2)+"°, I = "+p.y.toFixed(2)+"°")).join("")+
-      regions(mean)+(mean ? star(...project(mean.dec,mean.inc),mean.inc) : "")+'</svg>';
+      regions(mean)+'</svg>';
     return {svg,points,title,legend,mean};
   }
 

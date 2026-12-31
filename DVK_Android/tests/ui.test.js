@@ -72,7 +72,11 @@ const { pathToFileURL } = require("node:url");
       await card.locator(".savePlot").click();
       assert.equal(await page.evaluate(()=>saved[0]),"DVK-"+mode+".svg");
       assert.match(await page.evaluate(()=>saved[2]),/<svg/);
-      if(mode.endsWith("-polar")) assert.match(await page.evaluate(()=>saved[2]),/>Fisher mean<\/text>/);
+      if(mode.endsWith("-polar")) {
+        const svg=await page.evaluate(()=>saved[2]);
+        assert.match(svg,/>Down<\/text>.*>Up<\/text>/);
+        assert.doesNotMatch(svg,/>Fisher mean<\/text>|<polygon(?! fill="gray")/);
+      }
     }
     await page.fill("#minN","3");
     await page.click("#saveProject");

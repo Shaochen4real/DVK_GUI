@@ -325,12 +325,11 @@ class Specimen(model.Specimen):
                     circolor='k',
                     fisher=None,fisherdf=None,fishertextloc=None,
                     ax=None,
-                    type=0,line=True,showticks=False,markersize=4,linewidth=1,steptext=None,
-                    starlabel=None,starcolor='k',):
+                    type=0,line=True,showticks=False,markersize=4,linewidth=1,steptext=None):
 
         # Only the default, specimen-driven view follows temperature changes.
         follow_range = all(value is None for value in (
-            dec, inc, a95, fisher, fisherdf, fishertextloc, starlabel
+            dec, inc, a95, fisher, fisherdf, fishertextloc
         ))
         if dec is None and self.dec_range is not None:
             dec=self.dec_range
@@ -388,24 +387,11 @@ class Specimen(model.Specimen):
                 path.set_data(theta, radius)
 
         update_directions(dec, inc)
-        star = None
         regions = []
 
-        def update_fisher(mean_dec, mean_inc, alpha):
-            nonlocal star
+        def update_confidence_region(mean_dec, mean_inc, alpha):
             valid = (mean_dec is not None and mean_inc is not None
                      and np.isfinite([mean_dec, mean_inc]).all())
-            if valid:
-                if star is None:
-                    star = ax.scatter(0, 0, marker='*', edgecolors=starcolor,
-                                      s=(markersize+3)**2, linewidths=0.2,
-                                      clip_on=False, zorder=10001)
-                star.set_offsets([[np.radians(mean_dec), EqualArea(mean_inc)]])
-                star.set_facecolor('w' if mean_inc < 0 else starcolor)
-                star.set_label('Fisher Mean Up' if mean_inc < 0 else 'Fisher Mean Down')
-            if star is not None:
-                star.set_visible(valid)
-
             if valid and alpha is not None and np.isfinite(alpha) and alpha > 0:
                 if not regions:
                     for _ in range(2):
@@ -480,11 +466,7 @@ class Specimen(model.Specimen):
                     dec_f,inc_f,alpha95=fisherresualt.dec[0],fisherresualt.inc[0],fisherresualt.alpha95[0]
                 except:
                     dec_f,inc_f,alpha95=None,None,None
-            update_fisher(dec_f, inc_f, alpha95)
-            if starlabel is not None and star is not None:
-                ax.legend(handles=[star], label=starlabel, loc="upper center",
-                          **legend_anchor,
-                          ncols=2, frame=False)
+            update_confidence_region(dec_f, inc_f, alpha95)
 
             if fishertextloc is None:
                 textf=False
@@ -544,7 +526,7 @@ class Specimen(model.Specimen):
         elif follow_range:
             def update():
                 update_directions(self.dec_range, self.inc_range)
-                update_fisher(self.fisher_dec, self.fisher_inc, self.a95)
+                update_confidence_region(self.fisher_dec, self.fisher_inc, self.a95)
 
             return update
 
