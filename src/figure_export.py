@@ -18,7 +18,7 @@ from reset_metrics import is_finite_real, twice_sigma
 
 COMBINED = "Combined"
 FIGURE_LABELS = {
-    COMBINED: "All six plots (3 rows × 2 columns)",
+    COMBINED: "All six plots (A4 portrait, 3 rows × 2 columns)",
     "Rresetplot": "RESET plot",
     "R1R2MTchange": "Moment vs. temperature",
     "R1zplot": "Zijderveld · Round 1",
@@ -26,6 +26,62 @@ FIGURE_LABELS = {
     "R1eqplot": "Equal area · Round 1",
     "R2eqplot": "Equal area · Round 2",
 }
+
+
+def combined_figure(tab, specimen):
+    """Draw the six panels on a fixed A4 page, with all positions in mm."""
+    import matplotlib.pyplot as plt
+    from matplotlib.transforms import offset_copy
+    import ultraplot as upt
+
+    width, height = 210, 297
+    fig = upt.figure(figsize=(width / 25.4, height / 25.4), tight=False)
+    plt.close(fig)
+    # Header centre, plot top, plot width and height, measured from the top.
+    rows = ((10, 16, 79, 76), (111, 119, 77, 77), (203, 220, 65, 65))
+    marker_scales = (5 / 8, 4 / 6, 5 / 8, 5 / 8, 1, 1)
+    for index, letter in enumerate("ABCDEF"):
+        row, column = divmod(index, 2)
+        header, top, w, h = rows[row]
+        center = 59 + column * 99
+        rect = ((center - w / 2) / width, 1 - (top + h) / height, w / width, h / height)
+        ax = fig.add_axes(rect, projection="polar" if row == 2 else "cartesian")
+        title = FIGURE_LABELS[tab.plot_titles[index]]
+        fig.text((7 + column * 99) / width, 1 - header / height, letter,
+                 va="center", fontsize=14, fontweight="bold")
+        fig.text(center / width, 1 - header / height, title, ha="center",
+                 va="center", fontsize=10.5, fontweight="bold")
+
+        # Scale the specimen's style on a copy so single panels stay unchanged.
+        style = tab._plot_style(index)
+        for key in style:
+            if key.endswith(("marksize", "markersize")):
+                style[key] *= marker_scales[index]
+            elif key.endswith("linewidth"):
+                style[key] *= 0.75
+        tab._draw_panel(specimen, index, ax, style)
+        ax.tick_params(labelsize=8)
+        ax.xaxis.label.set_size(9)
+        ax.yaxis.label.set_size(9)
+        for text in ax.texts:
+            if text.get_text():
+                text.set_fontsize(8.5)
+                if row == 1 and text.get_rotation() == 270:
+                    # Separate the E axis caption from the last tick label.
+                    text.set_transform(offset_copy(text.get_transform(), fig, x=4, units="points"))
+        for line in ax.lines:
+            line.set_markeredgewidth(0.65)
+        legend = ax.get_legend()
+        if legend is not None:
+            for text in legend.get_texts():
+                text.set_fontsize(8)
+            if row == 2:
+                # Reserve a separate line between the header and the 0° tick.
+                legend.set_loc("center")
+                legend.set_bbox_to_anchor((center / width, 1 - 210 / height), fig.transFigure)
+        if index == 1:
+            ax.set_ylim(top=ax.get_ylim()[1] * 1.16)
+    return fig
 
 
 class CheckList(QGroupBox):

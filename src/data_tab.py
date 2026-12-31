@@ -2606,30 +2606,28 @@ class DataTab(QWidget):
         return update
 
     def _build_combined_plot(self, specimen):
-        import matplotlib.pyplot as plt
-        import ultraplot as upt
-        from figure_export import FIGURE_LABELS
+        from figure_export import combined_figure
 
-        fig, axes = upt.subplots(nrows=3, ncols=2, figsize=(12, 18), share=False,
-                                 proj={5: 'polar', 6: 'polar'}, wspace='90pt', hspace='110pt')
-        plt.close(fig)
-        for index, axis in enumerate(axes):
-            self._draw_panel(specimen, index, axis, self._plot_style(index))
-            axis.set_title(FIGURE_LABELS[self.plot_titles[index]], fontsize=15,
-                           fontweight='bold', pad=58 if index >= 4 else 14)
-        return fig
+        return combined_figure(self, specimen)
 
     def save_specimen_plot(self, specimen, index, path):
         # Use a consistent physical size even when a panel is scrolled out of view.
         from matplotlib.backends.backend_agg import FigureCanvasAgg
+        from pathlib import Path
 
-        if index == len(self.plot_titles):
+        dpi = 300
+        combined = index == len(self.plot_titles)
+        if combined:
             fig = self._build_combined_plot(specimen)
+            if Path(path).suffix.lower() in (".png", ".jpeg", ".jpg", ".tiff", ".tif"):
+                # Agg truncates fractional pixels. Round A4 to 2480 x 3508 at 300 dpi.
+                fig.set_size_inches(np.rint(fig.get_size_inches() * dpi) / dpi)
         else:
             fig, _ = self._build_plot(specimen, index, self._plot_style(index), (6, 6, 100))
         FigureCanvasAgg(fig)
         try:
-            fig.savefig(path, dpi=300, bbox_inches="tight")
+            # Cropping to the artists would change the printed page size.
+            fig.savefig(path, dpi=dpi, bbox_inches=fig.bbox_inches if combined else "tight")
         finally:
             fig.clear()
 

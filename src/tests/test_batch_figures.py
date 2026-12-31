@@ -126,10 +126,24 @@ def test_combined_layout_and_zijderveld_scale(dataset, monkeypatch):
         points = specimen.Zplotdata.copy()
         points[:, column] = np.linspace(-1e-4, 0, len(points))
         monkeypatch.setattr(specimen, "Zplotdata", points)
+    styles = deepcopy(tab.plot_styles)
     fig = tab._build_combined_plot(sample)
     try:
-        FigureCanvasAgg(fig).draw()
+        canvas = FigureCanvasAgg(fig)
+        canvas.draw()
+        renderer = canvas.get_renderer()
+        np.testing.assert_allclose(fig.get_size_inches() * 25.4, [210, 297])
         assert len(fig.axes) == 6
+        assert tab.plot_styles == styles
+        letters = [t for t in fig.texts if t.get_text() in list("ABCDEF")]
+        assert [t.get_text() for t in letters] == list("ABCDEF")
+        for letter, ax in zip(letters, fig.axes):
+            box = letter.get_window_extent(renderer)
+            assert box.y0 > ax.bbox.y1 and box.x1 < ax.bbox.x0
+            assert fig.bbox.contains(*box.min) and fig.bbox.contains(*box.max)
+        for ax in fig.axes[4:]:
+            legend = ax.get_legend().get_window_extent(renderer)
+            assert legend.y0 > max(t.get_window_extent(renderer).y1 for t in ax.get_xticklabels())
         boxes = [ax.get_position() for ax in fig.axes]
         for i in (0, 2, 4):
             assert boxes[i].x1 < boxes[i+1].x0
@@ -144,6 +158,30 @@ def test_combined_layout_and_zijderveld_scale(dataset, monkeypatch):
             np.testing.assert_allclose(np.linalg.norm(x-origin), np.linalg.norm(y-origin))
     finally:
         fig.clear()
+        tab.close()
+
+
+def test_combined_export_preserves_a4_page(dataset, tmp_path):
+    import xml.etree.ElementTree as ET
+    import numpy as np
+    from PIL import Image
+    from PySide6.QtWidgets import QApplication
+    from data_tab import DataTab
+
+    app = QApplication.instance() or QApplication([])
+    tab = DataTab(None)
+    try:
+        sample = dataset["S01"]["S01"]
+        index = len(tab.plot_titles)
+        tab.save_specimen_plot(sample, index, tmp_path / "combined.png")
+        with Image.open(tmp_path / "combined.png") as image:
+            assert image.size == (2480, 3508)
+            np.testing.assert_allclose(image.info["dpi"], [300, 300], atol=0.01)
+        tab.save_specimen_plot(sample, index, tmp_path / "combined.svg")
+        page = ET.parse(tmp_path / "combined.svg").getroot()
+        points = np.array([float(page.get(key).removesuffix("pt")) for key in ("width", "height")])
+        np.testing.assert_allclose(points * 25.4 / 72, [210, 297])
+    finally:
         tab.close()
 
 
