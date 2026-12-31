@@ -1,15 +1,15 @@
-DVK GUI for Android  •  1.2.1
+DVK GUI for Android  •  1.2.2
 
 Installation
 Open the APK on an Android 8.0 or newer phone or tablet with an up-to-date Android System WebView or Chrome. Install over the previous signed DVK release to keep app data. If prompted, allow installation from your trusted file manager for this installation. SHA256SUMS.txt contains the APK checksum. Analysis works offline. Android controls the language of its system file picker.
 
 Update reminders
-Version 1.2.1 checks GitHub at startup. Tap Download APK to open the matching file in your browser. Ignore update dismisses the reminder for this launch. Select Remember this choice first to skip further reminders for that version. Help and About > Check for updates still shows skipped versions. Save your project before installing an update.
+DVK GUI checks GitHub at startup. Tap Download APK to open the matching file in your browser. Ignore update dismisses the reminder for this launch. Select Remember this choice first to skip further reminders for that version. Help and About > Check for updates still shows skipped versions. Save your project before installing an update.
 
 Verify the APK signature (optional)
 On a computer with Android SDK Build Tools, run the following command from the download directory. Substitute the actual APK filename if needed.
 
-    apksigner verify --verbose --print-certs DVK_GUI_1.2.1_Android.apk
+    apksigner verify --verbose --print-certs DVK_GUI_1.2.2_Android.apk
 
 Confirm that verification succeeds and that the signer certificate SHA-256 digest matches the official release fingerprint below.
 
