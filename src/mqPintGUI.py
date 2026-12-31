@@ -12,11 +12,11 @@ import matplotlib.pyplot as plt
 if __package__:
     from . import reset_model as model
     from .numpy_utils import PCA
-    from .plot_labels import adjust_text
+    from .temperature_labels import TemperatureLabels
 else:
     import reset_model as model
     from numpy_utils import PCA
-    from plot_labels import adjust_text
+    from temperature_labels import TemperatureLabels
 
 calculate_int = model.calculate_int
 fisher_mean = model.fisher_mean
@@ -288,21 +288,6 @@ class Specimen(model.Specimen):
                     arrow.set_position(tail)
 
         update_range()
-        steps=[]
-        steps.append(ax.text(np.array(self.Zplotdata)[0,0],
-                                np.array(self.Zplotdata)[0,1],
-                                'NRM',
-                                ha='center',va='center',color='gray',fontsize=12,))#fontsize=6
-        if len(self.alltemps) > 5:
-            INDIC=np.arange(1,len(self.alltemps),int(len(self.alltemps)/5))
-        else:
-            INDIC=np.arange(1,len(self.alltemps),1)
-        for t in range(len(INDIC)):
-            steps.append(ax.text(np.array(self.Zplotdata)[INDIC[t],0],
-                                np.array(self.Zplotdata)[INDIC[t],1],
-                                str(int(self.alltemps[INDIC[t]])),
-                                ha='center',va='center',color='gray',fontsize=12,))#,fontsize=6
-
         maxX=np.max(np.maximum(0,self.Zplotdata[:,0]))
         maxY=np.max(np.maximum(0,np.maximum(self.Zplotdata[:,1],self.Zplotdata[:,2])))
         maxall=max(maxX,maxY)
@@ -325,7 +310,11 @@ class Specimen(model.Specimen):
         unit = r'($%s\mathrm{%s}$)' % (scale, Iunit.strip('$'))
         ax.text(0,yvisrange[1]+tick_step*0.15,'N ● UP ○ ' + unit,ha='center',va='bottom',fontsize=14,clip_on=False)
         ax.text(xvisrange[1]+tick_step*0.3,-tick_step*0.15,'E ' + unit,va='center',fontsize=14,rotation=270,clip_on=False)
-        texts,patches=adjust_text(steps,ax=ax,time_lim=0.1)
+        # Both projections share E. Compare the RMS of the other component
+        # over this round, independently of the current fit selection.
+        column = 1 + np.argmax(np.nansum(self.Zplotdata[:, 1:] ** 2, axis=0))
+        TemperatureLabels(ax, self.Zplotdata[:, [0, column]], self.IZZI.temp_step,
+                          zijderveld=True)
         if standalone:
             self._zplot_figure=fig
         return update_range
@@ -642,12 +631,6 @@ class Resetspecimen(model.Resetspecimen):
                 fit_line.set_data([],[])
 
         update_range()
-        tempstext=[]
-        for i,temp in enumerate(self.alltemps):
-            if i > 0:
-                tempstext.append(
-                    ax.text(self.reset_arai_x[i],self.reset_arai_y[i],str(int(temp)),color='gray')#,fontsize=6
-                    )
 
         # B_anc_sigma=self.B_anc_sigma
         # B_anc_up=self.Banc_PCA+2*B_anc_sigma
@@ -720,7 +703,8 @@ class Resetspecimen(model.Resetspecimen):
 
         )
 
-        texts,patches=adjust_text(tempstext,ax=ax,time_lim=0.1)
+        TemperatureLabels(ax, np.column_stack((self.reset_arai_x, self.reset_arai_y)),
+                          self.unidata['Temperature'])
         if standalone:
             self._Rresetplot_figure=fig
         return update_range
