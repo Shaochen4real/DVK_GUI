@@ -344,15 +344,15 @@
     window.scrollTo(0,0);
   };
 
-  // Match Config.PLOT_TITLES in the desktop app. Keep each exported SVG
+  // Match the desktop panel order and labels in the desktop app. Keep each exported SVG
   // independent so repeated marker and clip-path IDs cannot collide.
   const plots = [
     ["reset", "RESET", (s,w,style) => MainPlots.draw(s,w,"reset",style)],
     ["mt", "Magnetization versus temperature", (s,w,style) => MainPlots.draw(s,w,"mt",style)],
-    ["r1-zij", "Round 1 Zijderveld", (s,w,style) => Zij.draw(s,w,1,style)],
-    ["r2-zij", "Round 2 Zijderveld", (s,w,style) => Zij.draw(s,w,2,style)],
-    ["r1-polar", "Round 1 equal-area", (s,w) => Polar.draw(s,w,1)],
-    ["r2-polar", "Round 2 equal-area", (s,w) => Polar.draw(s,w,2)]
+    ["r1-zij", Zij.plotTitle(1), (s,w,style) => Zij.draw(s,w,1,style)],
+    ["r2-zij", Zij.plotTitle(2), (s,w,style) => Zij.draw(s,w,2,style)],
+    ["r1-polar", Polar.plotTitle(1), (s,w) => Polar.draw(s,w,1)],
+    ["r2-polar", Polar.plotTitle(2), (s,w) => Polar.draw(s,w,2)]
   ];
   const plotKeys=Object.keys(Projects.styles);
   const exportLabels=[...plots.map(p=>p[1]),"All six plots (A4 portrait, 3 rows × 2 columns)"];

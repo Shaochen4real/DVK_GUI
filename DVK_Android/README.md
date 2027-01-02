@@ -56,7 +56,7 @@ For S01, the orange cell at **100–400 °C** has **4 neighbors** and **max ΔB 
 
 ### Read the equal-area plots
 
-![Round 1 and Round 2 equal-area plots with Down and Up in each legend](docs/images/equal-area.png)
+![NRM and CoRM equal-area plots with Down and Up in each legend](docs/images/equal-area.png)
 
 Filled circles show downward directions and open circles show upward directions. The gray region shows the 95% confidence cone around the Fisher mean for the selected interval. The released v1.2.2 APK also marks the mean with a star.
 

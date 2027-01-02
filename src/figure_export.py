@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QPushButton, QVBoxLayout,
 )
 
+from config import LayoutConfig
 from reset_metrics import is_finite_real, twice_sigma
 
 
@@ -21,10 +22,7 @@ FIGURE_LABELS = {
     COMBINED: "All six plots (A4 portrait, 3 rows × 2 columns)",
     "Rresetplot": "RESET plot",
     "R1R2MTchange": "Moment vs. temperature",
-    "R1zplot": "Zijderveld · Round 1",
-    "R2zplot": "Zijderveld · Round 2",
-    "R1eqplot": "Equal area · Round 1",
-    "R2eqplot": "Equal area · Round 2",
+    **LayoutConfig.PLOT_LABELS,
 }
 
 

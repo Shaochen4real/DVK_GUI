@@ -233,6 +233,14 @@ class LayoutConfig:
         "R2eqplot"        
     ]
     
+    # Keep the original plot keys for saved styles and exported filenames.
+    PLOT_LABELS = {
+        "R1zplot": "Zijderveld · NRM",
+        "R2zplot": "Zijderveld · CoRM",
+        "R1eqplot": "Equal area · NRM",
+        "R2eqplot": "Equal area · CoRM",
+    }
+
     TOP_PARAMETER_LABELS=[
         "Paleointensity (μT):",
         r"$NRM MAD:$",

@@ -13,7 +13,7 @@ for (const [round,lower,upper,n,d,i,a] of [
   [2,100,400,4,30.359669519041223,48.508222383768555,1.9096728172739958]
 ]) {
   const {svg,points,title,mean} = Polar.draw(sample,{lower,upper},round);
-  assert.equal(title,"R"+round+"eqplot");
+  assert.equal(title,round===1 ? "Equal area · NRM" : "Equal area · CoRM");
   assert.equal(points.length,n);
   assert.equal(mean.n,n);
   close(mean.dec,d);

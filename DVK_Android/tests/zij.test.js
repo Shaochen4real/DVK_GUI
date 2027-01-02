@@ -12,7 +12,7 @@ const expected=[
 ];
 for (const round of [1,2]) test("R"+round+" desktop projections and PCA arrows",()=>{
   const result=draw(sample,fit,round);
-  assert.equal(result.title,"R"+round+"zplot");
+  assert.equal(result.title,round===1 ? "Zijderveld · NRM" : "Zijderveld · CoRM");
   assert.equal(result.points.length,14);
   assert.match(result.svg,/N ● UP ○ \(×10⁻⁷\s*A·m²\)/);
   assert.match(result.svg,/>NRM</);

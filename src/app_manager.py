@@ -590,7 +590,7 @@ class TestAppManager:
     def _create_individual_plot_group(self,data_tab,index,title):
         """Create individual independent plot group"""
         config=data_tab.config.DATA_TAB['plots_container']
-        plot_group=QGroupBox(title)
+        plot_group=QGroupBox(data_tab.config.PLOT_LABELS.get(title, title))
         plot_group.setStyleSheet(data_tab._get_groupbox_style('individual_plot'))
         plot_group.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Expanding)
         plot_group.setMinimumSize(*config['plot_min_size'])

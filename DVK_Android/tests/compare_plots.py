@@ -137,8 +137,9 @@ def main():
         sample.REchange_temp(*bounds)
         plots = mobile(rounds, bounds)
         assert len(plots) == len(Config.PLOT_TITLES) == 6
-        for i, (plot, title) in enumerate(zip(plots, Config.PLOT_TITLES)):
-            labels, xy = desktop_plot(sample, i, title)
+        for i, (plot, key) in enumerate(zip(plots, Config.PLOT_TITLES)):
+            title = Config.PLOT_LABELS.get(key, key)
+            labels, xy = desktop_plot(sample, i, key)
             svg = ET.fromstring(plot["svg"])
             visible = ["".join(t.itertext()).strip() for t in svg.findall(".//{*}text")]
             missing = Counter([title] + labels) - Counter(visible)

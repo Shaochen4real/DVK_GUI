@@ -5,6 +5,7 @@
   const rad = Math.PI / 180, cx = 210, cy = 207, radius = 132;
   const clamp = x => Math.max(-1, Math.min(1, x));
   const fmt = x => Number(x.toFixed(4));
+  const plotTitle = round => "Equal area · " + (round === 1 ? "NRM" : "CoRM");
   const unit = (d, i) => [Math.cos(i*rad)*Math.cos(d*rad),
     Math.cos(i*rad)*Math.sin(d*rad), Math.sin(i*rad)];
 
@@ -82,7 +83,7 @@
 
   function draw(sample, fit, round) {
     if (round!==1 && round!==2) throw new Error("Expected round 1 or 2");
-    const title = "R"+round+"eqplot", points = [];
+    const title = plotTitle(round), points = [];
     for (const p of sample["r"+round]) {
       if (!(p.t>=fit.lower && p.t<=fit.upper)) continue;
       const dir = direction(p.v);
@@ -106,7 +107,7 @@
     return {svg,points,title,legend,mean};
   }
 
-  root.Polar = Object.freeze({draw});
+  root.Polar = Object.freeze({draw,plotTitle});
   if (typeof module !== "undefined") module.exports = root.Polar;
 })(globalThis);
 

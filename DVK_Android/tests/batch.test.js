@@ -87,7 +87,10 @@ const input = require("../assets/input.js");
         assert.match(image.toString(),/width="210mm" height="297mm"/);
         assert.deepEqual([...image.toString().matchAll(/>([A-F])<\/text>/g)].map(m=>m[1]),[..."ABCDEF"]);
         assert.doesNotMatch(image.toString(),/>R1zplot<\/text>|NaN|Infinity/);
-        assert.match(image.toString(),/>Zijderveld · Round 2<\/text>/);
+        const svg=image.toString();
+        for (const title of ["Zijderveld · NRM","Zijderveld · CoRM","Equal area · NRM","Equal area · CoRM"]) {
+          assert.equal(svg.split(">"+title+"</text>").length-1,1);
+        }
       } else if(format==="PNG") {
         assert.equal(image.readUInt32BE(16),2480);
         assert.equal(image.readUInt32BE(20),3508);

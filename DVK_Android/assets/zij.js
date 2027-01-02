@@ -4,6 +4,7 @@
   "use strict";
   const labels=root.TemperatureLabels || require("./temperature-labels.js");
   const finite = Number.isFinite;
+  const plotTitle = round => "Zijderveld · " + (round === 1 ? "NRM" : "CoRM");
   const colors = ["#E45F2B", "#2A88FA"];
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const pos = n => Number(n.toFixed(3));
@@ -36,7 +37,7 @@
   }
 
   function draw(sample,fit,round,style={}) {
-    const title="R"+round+"zplot";
+    const title=plotTitle(round);
     const legend="Filled circles show N and open circles show UP. Orange and blue rings mark the selected steps. Each arrow shows the principal axis of its selected projection and points toward the first selected step. Temperatures are in °C and moments are in A·m².";
     const rows=sample["r"+round].filter(p => Array.isArray(p.v) && p.v.length===3 && p.v.every(finite) && finite(p.t));
     const series=["N","UP"].map((name,i) => rows.map(p => ({name,t:p.t,x:p.v[0],y:-p.v[i+1]})));
@@ -133,7 +134,7 @@
     return finish();
   }
 
-  root.Zij=Object.freeze({draw});
+  root.Zij=Object.freeze({draw,plotTitle});
   if (typeof module!=="undefined") module.exports={draw,arrow,tickStep};
 })(globalThis);
 

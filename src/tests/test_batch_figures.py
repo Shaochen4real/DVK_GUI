@@ -137,6 +137,9 @@ def test_combined_layout_and_zijderveld_scale(dataset, monkeypatch):
         assert tab.plot_styles == styles
         letters = [t for t in fig.texts if t.get_text() in list("ABCDEF")]
         assert [t.get_text() for t in letters] == list("ABCDEF")
+        assert [t.get_text() for t in fig.texts if " · " in t.get_text()] == [
+            "Zijderveld · NRM", "Zijderveld · CoRM", "Equal area · NRM", "Equal area · CoRM",
+        ]
         for letter, ax in zip(letters, fig.axes):
             box = letter.get_window_extent(renderer)
             assert box.y0 > ax.bbox.y1 and box.x1 < ax.bbox.x0

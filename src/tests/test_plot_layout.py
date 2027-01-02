@@ -134,6 +134,9 @@ def test_responsive_grid_keeps_plot_order_and_fits_width(app, dataset):
             assert tab._grid_columns == columns
             assert tab._scroll_area.horizontalScrollBar().maximum() == 0
             grid = tab._scroll_content.layout()
+            assert [group.title() for group in tab._plot_groups[2:]] == [
+                "Zijderveld · NRM", "Zijderveld · CoRM", "Equal area · NRM", "Equal area · CoRM",
+            ]
             for index, group in enumerate(tab._plot_groups):
                 assert grid.itemAtPosition(*divmod(index, columns)).widget() is group
             if width == 840:

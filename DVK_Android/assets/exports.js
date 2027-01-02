@@ -102,8 +102,8 @@
   function combined(panels) {
     // Five page units per mm. Match the desktop header positions and preserve
     // equal scales on the two orthogonal and two circular projections.
-    const titles=["RESET plot","Moment vs. temperature","Zijderveld · Round 1",
-      "Zijderveld · Round 2","Equal area · Round 1","Equal area · Round 2"];
+    const titles=["RESET plot","Moment vs. temperature",root.Zij.plotTitle(1),
+      root.Zij.plotTitle(2),root.Polar.plotTitle(1),root.Polar.plotTitle(2)];
     const cells=panels.map((svg,i)=>{
       const col=i%2,row=Math.floor(i/2),center=295+col*495;
       const header=[50,555,1015][row],scale=[395/333,1.22,325/264][row];

@@ -1532,7 +1532,7 @@ class DataTab(QWidget):
     def create_individual_plot_group(self, index, title, plot_width=None, plot_height=None):
         """Create a plot panel with a resizable canvas and an export button."""
         config = self.config.DATA_TAB['plots_container']
-        plot_group = QGroupBox(title)
+        plot_group = QGroupBox(self.config.PLOT_LABELS.get(title, title))
 
         # Set white background style for individual plot GroupBox
         plot_group.setStyleSheet("""
@@ -2655,7 +2655,8 @@ class DataTab(QWidget):
         fig = Figure()
         ax = fig.add_subplot(111)
         ax.set_axis_off()
-        ax.text(.5, .5, f'{self.plot_titles[index]}\n({message})',
+        title = self.plot_titles[index]
+        ax.text(.5, .5, f'{self.config.PLOT_LABELS.get(title, title)}\n({message})',
                 ha='center', va='center', transform=ax.transAxes,
                 color='red' if message == 'Error' else 'gray')
         self._set_canvas_figure(canvas, fig)
